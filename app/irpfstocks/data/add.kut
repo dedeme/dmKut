@@ -1,0 +1,29 @@
+// Copyright 11-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Addition data.
+
+/// Constructor.
+///   date        : Date of addition in format "YYYYMMDD".
+///   nick        : Company nick.
+///   stocks      : Stocks of addition (can be positive or negative).
+///   transmission: Effective transmission value.
+///   acquisition : Effective acquisition value.
+///   profits     : Operation profits.
+///   losses      : Operation losses.
+///   cause       ; Addition cause.
+/// \s,s,i,f,f -> <add>
+new : date, nick,
+      stocks, transmission, acquisition, profits, losses, cause;
+
+/// \[*.] -> <add>
+fromJs = \A -> return [
+    A[date],
+    A[nick],
+    math.ftoi(A[stocks]),
+    A[transmission],
+    A[acquisition],
+    A[profits],
+    A[losses],
+    A[cause]
+  ];;

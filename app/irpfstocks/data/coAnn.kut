@@ -1,0 +1,42 @@
+// Copyright 12-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Company annotation.
+
+import "ann";
+import "add";
+import "crr";
+
+/// Constructor.
+///   isCorrection: 'true' if the annotation come from correction. 'false' if
+///                 it comes from regular annotation.
+///   id          : Identifier of regular annotation or identifier of the
+///                 main annotation, when correction.
+///   date        : Annotation date.
+///   stocks      : Annotation stocks or correction.
+///   fees        : Annotation fees or correction.
+///   cash        : Annotation cash or correction.
+///   cause       : Cause if annotation come from correction.
+/// \b,i,s,i,f,f -> <coAnn>
+new0 : isCorrection, id, date, stocks, fees, cash, cause;
+
+/// Contructor from regular annotation.
+/// \<ann> -> <coAnn>
+fromAnnotation = \:ann a ->
+  return new0(false, a.id, a.date, a.stocks, a.fees, a.cash, "");;
+
+/// Contructor from correction.
+/// \<crr>, s -> <coAnn>
+fromCorrection = \:crr c, date ->
+  return new0(true, c.id, date, c.stocks, c.fees, c.cash, c.cause);;
+
+/// \[*.] -> <coAnn>
+fromJs = \A -> return [
+    A[isCorrection],
+    math.ftoi(A[id]),
+    A[date],
+    math.ftoi(A[stocks]),
+    A[fees],
+    A[cash],
+    A[cause]
+  ];;

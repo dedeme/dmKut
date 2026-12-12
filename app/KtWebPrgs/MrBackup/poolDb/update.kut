@@ -1,0 +1,231 @@
+// Copyright 29-Apr-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Update backups.
+
+import "libdm/log";
+import "cts";
+import "fns";
+import "poolDb";
+
+/// \ -> ()
+run = \ -> {
+	log.warning("Updating backups...");
+
+  ToUnmounts = fns.mountDisks();
+
+	pool = cts.MrBackupTargets[0];
+	for (dir = file.dir(pool)) updateDir(pool, dir);
+
+  fns.unmountDisks(ToUnmounts);
+
+	log.warning("Bakups updated");
+};
+
+/// \s, s -> ()
+updateDir = \pool, dir -> {
+	pdirOp = poolDb.readPathTxt(pool, dir);
+	if (!pdirOp) {
+		f = file.cat(pool, [dir]);
+		if (!f.isDirectory()) {
+			f.del();
+			log.error(str.fmt("Deleted %v\n", [f]));
+		}
+
+		return; // skip directory without 'file.txt'
+	}
+  pdir = pdirOp!;
+
+  Tgzs = arr.filter(
+      file.cat(pool, [dir]).dir(),
+      \f -> return str.ends(f, ".tgz");
+    );
+
+  name = !!Tgzs
+    ? arr.reduce(Tgzs, Tgzs[0], \r, e -> return e > r ? e : r;)
+    : ""
+  ;
+  lastTime = name != ""
+    ? file.tm(file.cat(pool, [dir, name]))
+    : 0
+  ;
+
+	if (shouldUpdate(pdir, lastTime)) {
+		log.warning(dir + ": Updating...");
+		if (backup(pdir, dir))
+			log.warning(dir + ": Updated.");
+		else
+			log.error(dir + ": Updating FAILED!!!");
+	}
+};
+
+// \s, i -> b
+shouldUpdate = \:file dir, tm -> {
+	for (fname = dir.dir()) {
+		p = dir.cat([fname]);
+		if (p.isDirectory()) {
+			if (shouldUpdate(p, tm)) return true;
+			continue;
+		}
+		if (p.isRegular() & p.tm() > tm) return true;
+	}
+	return false;
+};
+
+// \s, s -> b
+backup = \source, target -> {
+	fileName = time.now().toStr() + ".tgz";
+	tmpDir = file.tmp("", "MrBackup");
+	tmpDir.mkdir();
+
+	tmpFile = tmpDir.cat([fileName]);
+  error = tar(source, tmpFile);
+  if (error != "") {
+    log.error(error);
+    tmpDir.del();
+		return false;
+	}
+
+	for (pool = cts.MrBackupTargets) {
+		poolDir = file.cat(pool, [target]);
+		tmpFile.copy(poolDir);
+		clean(poolDir);
+	}
+
+  tmpDir.del();
+	return true;
+};
+
+// Returns "" if all was well or a message if an error happened.
+// \s, s -> s
+tar = \:file source, target -> {
+	cwd = file.wd();
+  source.parent().cd();
+
+  try {
+    OE = sys.cmd2("tar", ["-czf", target, source.base()]);
+    cwd.cd();
+    if (OE[0] != "" | OE[1] != "") return OE[0] != "" ? OE[0] : OE[1];
+    return "";
+  } catch (e) {
+    cwd.cd();
+    return e;
+  }
+};
+
+// \s -> ()
+clean = \:file dir -> {
+	dnow = time.now();
+	now = dnow.toStr();
+
+	All = []; // [s.]
+	for (fname = dir.dir()) {
+		p = dir.cat([fname]);
+		if (p.isDirectory()) {
+			p.del();
+			log.error(str.fmt("Deleted %v\n", [p]));
+      continue;
+		}
+		All.push(fname);
+	}
+
+	isBigV = [false];
+	Tgzs = []; // [s.]
+	for (e = All) {
+		if (e == "path.txt") continue;
+		if (e == "big") {
+			isBigV! = true;
+			continue;
+		}
+		if (!str.ends(e, ".tgz")) {
+			f = dir.cat([e]);
+			f.del();
+			log.error(str.fmt("Deleted %v\n", f));
+			continue;
+		}
+		date = e[:-4];
+		if (!time.fromStr(date)) {
+			f = dir.cat([e]);
+			f.del();
+			log.error(str.fmt("Deleted %v\n", f));
+			continue;
+		}
+		if (date < "20190101" | date > now) {
+			f = dir.cat([e]);
+			f.del();
+			log.error(str.fmt("Deleted %v\n", f));
+			continue;
+		}
+    Tgzs.push(date);
+	}
+
+  Tgzs.sort(\t1, t2 -> return t1 > t2;);
+
+	if (isBigV!) {
+		if (Tgzs.size() > 3) {
+			nowM = now[:6];
+			nowY = now[:4];
+			ToDelete = []; // [s.]
+			dayV = [true];
+			monthV = [true];
+			yearV = [true];
+			savedV = [0];
+			for (tgz = Tgzs) {
+				if (dayV!) {
+					dayV! = false;
+					savedV! += 1;
+					continue;
+				}
+				if (monthV!) {
+					if (tgz[:6] == nowM) {
+						ToDelete.push(tgz);
+						continue;
+					}
+					monthV! = false;
+					savedV! += 1;
+					continue;
+				}
+				if (yearV!) {
+					if (tgz[:4] == nowY) {
+						ToDelete.push(tgz);
+						continue;
+					}
+					yearV! = false;
+					savedV! += 1;
+					continue;
+				}
+				ToDelete.push(tgz);
+			}
+
+      for (i = 0 : 3 - savedV!) ToDelete.shift();
+
+			for (tgz = ToDelete) {
+				f = dir.cat([tgz + ".tgz"]);
+				f.del();
+			}
+		}
+	} else {
+		nowD = time.addDays(dnow, -7).toStr();
+		lastMV = [now[:6]];
+		nowY = now[:4];
+		lastYV = [nowY];
+		for (i, e = Tgzs) {
+			if (e >= nowD) continue;
+
+			eY = e[:4];
+			if (eY == nowY | i < 18) {
+				eM = e[:6];
+				if (eM != lastMV!) {
+					lastMV! = eM;
+					continue;
+				}
+			} else if (eY != lastYV!) {
+				lastYV! = eY;
+				continue;
+			}
+			f = dir.cat([e + ".tgz"]);
+			f.del();
+		}
+	}
+};
+

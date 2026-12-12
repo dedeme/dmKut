@@ -1,0 +1,32 @@
+// Copyright 19-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Box to set only one widget.
+/// Do not use wg.add nor wg.adds with its 'box' field.
+
+import "wg";
+
+/// Constructor.
+/// Do not use direcly, use 'new'.
+///   box  : Container
+///   child: Child widget
+/// \<wg>, <wg> -> <gtkBox>
+new0 : box, child;
+
+/// Constructor. Intially it adds an empty label.
+/// \ -> <gtkBox>
+new = \ -> {
+  child = wg.newLabel();
+  bx = wg.newBox().add(child);
+  return new0(bx, child);
+};
+
+/// Change the current child by 'w'
+///   bx: gtkBox to set.
+///   w : New child,
+/// \<gtkBox>, <wg> -> ()
+set = \bx, w -> {
+  wg.remove(bx[box], bx[child]);
+  wg.add(bx[box], w);
+  bx[child] = w;
+};

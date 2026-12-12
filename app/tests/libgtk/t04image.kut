@@ -1,0 +1,41 @@
+// Copyright 14-Apr-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "libgtk/gtkApplication";
+import "libgtk/wg";
+import "libgtk/dialogs";
+
+app = gtkApplication.new("kut.libgtk.calendar");
+
+app.run(\-> {
+  wg.setCss("""
+      .big {
+        min-width: 40px;
+        min-height: 40px;
+      }
+    """);
+
+  file.parent(mFILE).cd();
+  over = wg.newOverlay();
+  win = wg.newWindow(app);
+  win
+    .text("Image")
+    .size(400, 200)
+    .add(over
+      .set(wg.newBox()
+        .add(wg.newImage("favicon")
+          .valign("middle")
+          .css("big")
+          .cursor("pointer")
+          .onMouse("pressed", \n, x, y ->
+              dialogs.alert(over, js.w([n, x, y]), \->{});
+            ))
+      .add(wg.newImage("wait.gif").css("big"))
+      .add(wg.newImage("./img/wait.gif"))
+      .add(wg.newImageIcon("window-close").css("big"))))
+    .present()
+  ;
+});
+
+app.close();
+

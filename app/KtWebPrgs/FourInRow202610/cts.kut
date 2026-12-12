@@ -1,0 +1,22 @@
+// Copyright 01-Sep-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Constants.
+
+import "libKtWeb/global";
+
+/// Application name.
+/// s
+appName = "FourInRow202610";
+/// Application version.
+/// s
+version = "202610";
+/// Application path.
+/// s
+appPath = file.cat(global.root, ["prgs", appName, "kut"]);
+/// Data version.
+/// s
+dataVersion = "202610";
+/// Data path.
+/// s
+dataPath = file.cat(global.cgiRoot, [appName]);

@@ -1,0 +1,116 @@
+// Copyright 07-Apr-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Trading strategy
+
+import "libmkt/plmkt";
+import "order";
+import "model";
+import "cquotes";
+import "stRs";
+
+/// Returns the result of a simulation.
+///   cqts      : Quotes to perform the simulation.
+///   References: Companies references (days x cos).
+/// \<cquotes>, [[f.].] -> <stRs>
+open = \cqts, References ->
+  return plmkt.exec("libmkt_strategy_open", [cqts, References]);;
+
+/// Returns the result of a simulation.
+/// Returns the the following 'dic'.
+///   - sales (f)   : Number of sales.
+///   - assets (f)  : cash + withdrawals + portfolio evaluated with closes.
+///   - accs (f)    : cash + withdrawals + portfolio evaluated with prices.
+///   - rfAssets (f): cash + withdrawals + portfolio evaluated with references.
+///   cqts      : Quotes to perform the simulation.
+///   References: Companies references (days x cos).
+/// \<cquotes>, [[f.].] -> {f.}
+openSimple = \cqts, References ->
+  return plmkt.exec("libmkt_strategy_open_simple", [cqts, References]);;
+
+/// Returns the the following 'dic'.
+///   - sales (f)    : Number of sales.
+///   - assets (f)   : cash + withdrawals + portfolio evaluated with closes.
+///   - accs (f)     : cash + withdrawals + portfolio evaluated with prices.
+///   - refAssets (f): cash + withdrawals + portfolio evaluated with references.
+///   - profits (f)  : Profits ratio average. Portfolio evaluated with closes.
+///   - rfProfits (f): Profits ratio average. Portfolio evaluated with references.
+///   cqts      : Quotes to perform the simulation.
+///   References: Companies references (days x cos).
+/// \<quotes>, [[f.].] -> {f.}
+openSimple2 = \cqts, References ->
+  return plmkt.exec("libmkt_strategy_open_simple2", [cqts, References]);;
+
+/// Returns the result of a simulation.
+/// Returns the the following 'dic'.
+///   - Sales ([f.])   : Number of sales.
+///                      One entry for each Parameter in the same order.
+///   - Assets ([f.])  : cash + withdrawals + portfolio evaluated with closes.
+///                      One entry for each Parameter in the same order.
+///   - Accs ([f.])     : cash + withdrawals + portfolio evaluated with prices.
+///                      One entry for each Parameter in the same order.
+///   - RfAssets ([f.]): cash + withdrawals + portfolio evaluated with references.
+///                      One entry for each Parameter in the same order.
+///   md      : Model.
+///   cqts    : Quotes to perform the simulation.
+///   Params  : Array of model parameters.
+/// \<model>, <cquotes>, [[f.].] -> {[f.].}
+stGroup = \:model md, cqts, :arr Params -> {
+  n = Params.size();
+  Sales = arr.new(0.0, n);
+  Assets = arr.new(0.0, n);
+  Accs = arr.new(0.0, n);
+  RfAssets = arr.new(0.0, n);
+
+  for (i = 0:n) {
+    References = md.refs(cqts, Params[i]);
+    Rs = openSimple(cqts, References);
+    Sales[i] = Rs.sales;
+    Assets[i] = Rs.assets;
+    Accs[i] = Rs.accs;
+    RfAssets[i] = Rs.rfAssets;
+  }
+
+  return {Sales, Assets, Accs, RfAssets};
+};
+
+/// Returns the result of a simulation.
+/// Returns the the following 'dic'.
+///   - Sales ([f.])    : Number of sales.
+///                       One entry for each Parameter in the same order.
+///   - Assets ([f.])   : cash + withdrawals + portfolio evaluated with closes.
+///                       One entry for each Parameter in the same order.
+///   - Accs ([f.])     : cash + withdrawals + portfolio evaluated with prices.
+///                      One entry for each Parameter in the same order.
+///   - RfAssets ([f.]) : cash + withdrawals + portfolio evaluated with references.
+///                       One entry for each Parameter in the same order.
+///   - Profits ([f.])  : Profits ratio average. Portfolio evaluated with Closes.
+///                       One entry for each Parameter in the same order.
+///   - RfProfits ([f.]): Profits ratio average. Portfolio evaluated with references.
+///                       One entry for each Parameter in the same order.
+///   md      : Model.
+///   cqts    : Quotes to perform the simulation.
+///   Params  : Array of model parameters.
+/// \<model>, <cquotes>, [[f.].] -> {[f.].}
+stGroup2 = \:model md, cqts, :arr Params -> {
+  n = Params.size();
+  Sales = arr.new(0.0, n);
+  Assets = arr.new(0.0, n);
+  Accs = arr.new(0.0, n);
+  RfAssets = arr.new(0.0, n);
+  Profits = arr.new(0.0, n);
+  RfProfits = arr.new(0.0, n);
+
+  for (i = 0:n) {
+    References = md.refs(cqts, Params[i]);
+    Rs = openSimple2(cqts, References);
+    Sales[i] = Rs.sales;
+    Assets[i] = Rs.assets;
+    Accs[i] = Rs.accs;
+    RfAssets[i] = Rs.rfAssets;
+    Profits[i] = Rs.profits;
+    RfProfits[i] = Rs.rfProfits;
+  }
+  return {Sales, Assets, Accs, RfAssets, Profits, RfProfits};
+};
+

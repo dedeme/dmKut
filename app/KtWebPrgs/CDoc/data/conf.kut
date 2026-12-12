@@ -1,0 +1,14 @@
+// Copyright 11-Mar-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Configuration data.
+
+/// Constructor.
+///   spath  : Default source path.
+///   showAll: 'true' if all libraries should be shown.
+/// \s, b -> <conf>
+mk : spath, showAll;
+
+/// Default constructor.
+/// \ -> <conf>
+getDefault = \ -> return mk("@", true);;

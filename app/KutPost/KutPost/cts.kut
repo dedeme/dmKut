@@ -1,0 +1,38 @@
+// Copyright 17-Jan-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Global constants.
+
+/// Initial key.
+/// s
+demeKey =
+  "nkXliX8lg2kTuQSS/OoLXCk8eS4Fwmc+N7l6TTNgzM1vdKewO0cjok51vcdl" +
+    "OKVXyPu83xYhX6mDeDyzapxL3dIZuzwyemVw+uCNCZ01WDw82oninzp88Hef" +
+    "bn3pPnSMqEaP2bOdX+8yEe6sGkc3IO3e38+CqSOyDBxHCqfrZT2Sqn6SHWhR" +
+    "KqpJp4K96QqtVjmXwhVcST9l+u1XUPL6K9HQfEEGMGcToMGUrzNQxCzlg2g+" +
+    "Hg55i7iiKbA0ogENhEIFjMG+wmFDNzgjvDnNYOaPTQ7l4C8aaPsEfl3sugiw"
+;
+
+/// Length of user keys.
+/// i
+klen = str.len(demeKey);
+
+/// Application name.
+/// s
+appName = "KutPost";
+
+/// Application version.
+/// s
+version = "2024.03";
+
+/// Data directory file.
+/// s
+dataPath = file.cat(sys.home(), [".dmKutApp", "KutPost", appName]);
+
+/// Server port.
+/// i
+port = 8668;
+
+/// Expiration time in seconds. (Equals to 30 days)
+/// i
+expirationTime = 2592000;

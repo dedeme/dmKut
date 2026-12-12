@@ -1,0 +1,37 @@
+// Copyright 04-Mar-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Equalizer desing widget.
+
+import "libKtWeb/rp";
+import "data/eqCf";
+import "db/eqCfTb";
+import "db/selsTb";
+import "cts";
+
+/// \{*.} -> s
+process = \Rq -> {
+  switch (Rq\rq) {
+    "idata": {
+      isSpeakers = Rq\isSpeakers;
+      radioIx = selsTb.getRadioIx();
+      radioData = cts.Radios[radioIx];
+      :eqCf ecf = eqCfTb.read();
+      return rp.mk({
+        Gains: ecf[isSpeakers ? 1 : 2],
+        radioUrl: radioData[1]
+      });
+    }
+    "update": {
+      isSpeakers = Rq\isSpeakers;
+      Gains = arr.map(Rq\Gains, \n -> return math.ftoi(n););
+      :eqCf ecf = eqCfTb.read();
+      ecf.isSpeakers = isSpeakers;
+      if (isSpeakers) ecf.Speakers = Gains;
+      else ecf.Headphones = Gains;
+      eqCfTb.write(ecf);
+      return rp.mkEmpty();
+    }
+    default: sys.throw("Value of rq (" + Rq\rq + ") is not valid");
+  }
+};

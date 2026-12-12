@@ -1,0 +1,70 @@
+// Copyright 09-Sep-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+help = \ -> sys.println("""
+    Use:
+      kut checkLibs <lang>
+      Where <lang> is one of "kut", "nkut", 'kutt' or 'jkut'.
+    Example:
+      kut checkLibs nkut
+  """);;
+
+:arr Args = sys.args();
+if (Args.size() != 1) {
+  help();
+  return;
+}
+
+lang0 = Args[0];
+lang = str.toUpper(lang0[0]) + lang0[1:];
+
+:file path = switch (lang) {
+  "Kut": "/dm/dmKut";
+  "Nkut": "/dm/dmNkut";
+  "Kutt": "/dm/dmKutt";
+  "Jkut": "/dm/dmJkut";
+  default: "";
+};
+
+if (path == "") {
+  help();
+  return;
+}
+
+if (!path.exists())
+  sys.throw(lang + " path '" + path + "' not found.");
+
+title = "  " + lang + " Libraries  ";
+line = arr.join(arr.map(str.split(title, ""), \c -> return "-";), "");
+sys.println(line + "\n" + title + "\n" + line);
+
+wd = file.wd();
+file.cd(path);
+Files = arr.filter(path.dir(), \:file f ->
+  return f.isDirectory() & str.starts(f, "lib");
+);
+Files.sort(\d1, d2 -> return d1 < d2;);
+for (:file f = Files) {
+  sys.println(f);
+  Files = arr.filter(path.dir(), \:file f ->
+    return f.isDirectory() & !str.starts(f, ".");
+  ).sort(\d1, d2 -> return d1 < d2;);
+  for (:file f2 = Files) showUsers(f2, f.canonical());
+}
+
+file.cd(wd);
+
+//: \s, s -> ()
+showUsers = \:file dir, libPath -> {
+  Files =
+    arr.map(dir.dir(), \f -> return file.cat(dir, [f]);)
+       .filter(\:file f -> return f.isDirectory();)
+       .sort(\d1, d2 -> return d1 < d2;)
+  ;
+  for (:file f = Files) {
+    if (f.isLink()) {
+      if (f.canonical() == libPath) sys.println("  " + f.parent());
+    } else
+      showUsers(f, libPath);
+  }
+};

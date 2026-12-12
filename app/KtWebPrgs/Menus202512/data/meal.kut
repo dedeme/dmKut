@@ -1,0 +1,16 @@
+// Copyright 16-Dec-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// <meal> data definition.
+
+/// Constructor.
+///   id  : Identifier
+///   fat : Fats % gr.
+///   ch  : Carbohydrates % gr.
+///   pr  : Proteins % gr.
+///   salt: Salt % gr.
+///   kcal: Kilocalories
+///   Shs : Shops where buying
+///   note : Attachement
+/// \s,f,f,f,f,f,[s.],s -> <meal>
+new : id, fat, ch, pr, salt, kcal, Shops, note;

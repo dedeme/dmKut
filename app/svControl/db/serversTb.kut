@@ -1,0 +1,21 @@
+// Copyright 28-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Server records table.
+
+import "cts";
+import "data/serverRc";
+
+fpath = file.cat(cts.dataPath, ["servers.tb"]);
+
+/// Initializes table.
+/// \ -> ()
+init = \ -> write([]);;
+
+/// Reads table.
+/// \ -> [<serverRc>.]
+read = \ -> return js.r(fpath.read());;
+
+/// Writes table.
+/// \[<serverRc>.] -> ()
+write = \tb -> fpath.write(js.w(tb));;

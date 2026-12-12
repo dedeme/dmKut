@@ -1,0 +1,86 @@
+// Copyright 06-Jan-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+// Linked in /var/www/html/fondosEscritorio
+
+// \s -> [[s, s].]::[[id, path].]
+readPicts = \d -> {
+  R = [];
+  for (fname = file.dir(d)) {
+    :file path = file.cat(d, [fname]);
+    if (path.isDirectory()) R.cat(readPicts(path));
+    else R.push([fname[:str.lastIndex(fname, ".")], path]);
+  }
+  return R;
+};
+
+// MAIN
+
+{
+  sys.println("Buscando imágenes huérfanas\n");
+
+  Originals = readPicts("originales");
+  Wallpapers =  readPicts("jpg");
+  Pinups = readPicts("pinups");
+
+  Orphans = [];
+  Orphans2 = [];
+  for (P = Originals) {
+    okV = [false];
+    for (P2 = Wallpapers) if (P2[0] == P[0]) {
+      okV! = true;
+      break;
+    }
+    if (!okV!) for (P2 = Pinups) if (P2[0] == P[0]) {
+      okV! = true;
+      break;
+    }
+    if (!okV!) Orphans.push(P[1]);
+  }
+  Orphans2.cat(Orphans.map(\o -> return [o, str.toUpper(o)];));
+  Orphans2.sort(\O1, O2 -> return O1[1] < O2[1];);
+  Orphans.clear();
+  Orphans.cat(Orphans2.map(\O -> return O[0];));
+  sys.println("ORIGINALES:");
+  if (!Orphans) sys.println("Ninguna");
+  else sys.println(Orphans.join("\n"));
+  sys.println("");
+
+  Orphans.clear();
+  Orphans2.clear();
+  for (P = Wallpapers) {
+    okV = [false];
+    for (P2 = Originals) if (P2[0] == P[0]) {
+      okV! = true;
+      break;
+    }
+    if (!okV!) Orphans.push(P[1]);
+  }
+  Orphans2.cat(Orphans.map(\o -> return [o, str.toUpper(o)];));
+  Orphans2.sort(\O1, O2 -> return O1[1] < O2[1];);
+  Orphans.clear();
+  Orphans.cat(Orphans2.map(\O -> return O[0];));
+  sys.println("FONDOS:");
+  if (!Orphans) sys.println("Ninguna");
+  else sys.println(Orphans.join("\n"));
+  sys.println("");
+
+  Orphans.clear();
+  Orphans2.clear();
+  for (P = Pinups) {
+    okV = [false];
+    for (P2 = Originals) if (P2[0] == P[0]) {
+      okV! = true;
+      break;
+    }
+    if (!okV!) Orphans.push(P[1]);
+  }
+  Orphans2.cat(Orphans.map(\o -> return [o, str.toUpper(o)];));
+  Orphans2.sort(\O1, O2 -> return O1[1] < O2[1];);
+  Orphans.clear();
+  Orphans.cat(Orphans2.map(\O -> return O[0];));
+  sys.println("PIN-UPS:");
+  if (!Orphans) sys.println("Ninguna");
+  else sys.println(Orphans.join("\n"));
+  sys.println("");
+}

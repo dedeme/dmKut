@@ -1,0 +1,21 @@
+// Copyright 17-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Module entry documentation data.
+
+/// Documentation entry constructor.
+///   name : Main identifier
+///          Value: First identifier in assignation.
+///          Enumeration: Authomatic identifier.
+///          Indexds: Function identifier.
+///          Functions: Function identifier.
+///   Ids  : Identifiers:
+///          Value: Identifers array (including 'name').
+///          Enumeration: Enumeration identifiers.
+///          Indexds: Parameter identifiers.
+///          Functions: Empty.
+///   docTx: Entry documentation.
+///   code : Entry code.
+///   nline: Entry nline.
+/// \s, [s.],s,s,i -> <docEntry>
+new : name, Ids, docTx, code, nline;

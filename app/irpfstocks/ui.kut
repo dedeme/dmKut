@@ -1,0 +1,95 @@
+// Copyright 11-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// User interface utilities.
+
+import "libtrm/cc";
+import "libtrm/wln";
+import "libtrm/win";
+import "libtrm/readLine";
+import "libtrm/wg";
+import "data/coData";
+import "i18n";
+
+II = i18n.tlt;
+
+/// Show an alert.
+/// \s -> ()
+alert = \tx -> win.alert(II("Accept"), tx);;
+
+/// Shows a confirm dialog and returns 'true' or 'false' if 'accept' or
+/// 'cancel' was selected.
+/// \s -> b
+confirm = \tx -> return win.confirm(
+    II("Accept"),
+    II("Cancel"),
+    tx
+  );;
+
+/// Returns symbol of company state.
+/// \i -> s
+stateSym = \state -> return switch (state) {
+    coData.bad: cc.wesc;
+    coData.ok: "-";
+    default: " ";
+  };;
+
+headerV = [[]];
+/// Sets the lobal pages header.
+/// \s -> ()
+setHeader = \year -> headerV! = [
+    win.row("c", "", [wg.title(
+        cc.italic(II("IRPF Stocks") + " (" + year + ")")
+      )]),
+    win.hrule(" ")
+  ];;
+
+/// Returns the global pages header.
+/// [<field>.]
+getHeader = \ -> return headerV!;;
+
+/// Read field.
+/// Returns [lastKey, line], where lastKey is: cc.esc, cc.enter, cc.f2,
+/// cc.f7 or cc.f8
+/// \s, s -> [s, s]
+readField = \name, value -> {
+  bar0 = wln.new(cc.wh + cc.wh +
+    " (F2) " + II("Edition end") + " " + cc.wh +
+    " (F7) " + II("Previous field") + " " + cc.wh +
+    " (F8) " + II("Next field") + " "
+  );
+  bar = bar0.alignChar(wln.left, win.getWidth(), cc.wh);
+  sys.println(arr.join(bar, ""));
+  sys.println(name + ":");
+  return readLine.run(value, [cc.f2, cc.f7, cc.f8]);
+};
+
+/// Align 'tx' left, 4
+/// \s -> s
+fnk = \tx -> return wln.new(tx).align(wln.left, 4);;
+/// Align 'tx' left, 6
+/// \s -> s
+fn1 = \tx -> return wln.new(tx).align(wln.right, 6);;
+/// Align 'tx' left, 10
+/// \s -> s
+fn2 = \tx -> return wln.new(tx).align(wln.right, 10);;
+/// Align 'n' left, 6
+/// \i -> s
+fnn1 = \n -> return wln.new(math.itof(n).toLocale(0)).align(wln.right, 6);;
+/// Align 'n' left, 6
+/// \f -> s
+fnn1f = \n -> return wln.new(math.toLocale(n, 2)).align(wln.right, 6);;
+/// Align 'n' left, 10, 2 decimals.
+/// \f -> s
+fnn2 = \n -> return wln.new(math.toLocale(n, 2)).align(wln.right, 10);;
+/// Align 'n' left, 10, 4 decimals.
+/// \f -> s
+fnn24 = \n -> return wln.new(math.toLocale(n, 4)).align(wln.right, 10);;
+
+/// Returns ASCII code from number.
+/// \i -> s
+itos = \n -> return bytes.fromArr([97 + n]).toStr();;
+
+/// Returns index from ASCII >= 'a'
+/// \s -> i
+stoi = \s -> return bytes.fromStr(s).toArr()[0] - 97;;

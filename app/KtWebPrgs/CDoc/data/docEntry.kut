@@ -1,0 +1,12 @@
+// Copyright 11-Mar-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Documentation entry.
+
+/// Constructor.
+///   name: Entry name.
+///   doc: Entry documentation.
+///   code: Entry code.
+///   link: Entry code page link.
+/// \s,s,s,s -> <docEntry>
+new : name, doc, code, link;

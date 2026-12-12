@@ -1,0 +1,128 @@
+// Copyright 01-May-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Data base management.
+
+import "cts";
+import "db/confTb";
+import "db/imagesTb";
+
+// EXTERN DATA BASES
+
+/// Source directory.
+/// s
+:file source = cts.sourcePath;
+
+/// Target directory.
+/// s
+:file target = cts.targetPath;
+
+/// Save orignal and adjusted pictures, clearing source an target directories.
+/// \s -> ()
+savePictures = \group -> {
+  for (f = source.dir()) {
+    pt = source.cat([f]);
+    pt.copy(cts.originalAchivePath);
+    pt.del();
+  }
+  for (f = target.dir()) {
+    pt = target.cat([f]);
+    pt.copy(file.cat(cts.adjustedArchivePath, [group]));
+    pt.del();
+  }
+};
+
+/// Returns an array with duplicates of 'list' in archived ".jpg's"
+///   list: List of .jpg images names.
+/// \[s.] -> [s.]
+duplicates = \:arr List -> {
+  R = [];
+  for (i = 0:10) {
+    for (p = file.cat(cts.adjustedArchivePath, [math.itos(i)]).dir())
+      if (List.index(\im -> return im == p;) != -1)
+        R.push(math.itos(i) + "/" + p);
+  }
+  return R;
+};
+
+/// Returns the group with less pictures (sights)
+/// \-> s
+lessPicturesGroup = \-> {
+  gV = ["0"];
+  nV = [2000000];
+  for (i = 0:10) {
+    n = arr.reduce(
+      js.ra(
+        file
+          .cat(cts.wallpapersDataPath, ["picts" + math.itos(i) + ".db"])
+          .read()
+      ),
+      0,
+      \r, jsField -> return r + js.ri(js.ra(jsField)[0]);
+    );
+
+    if (n < nV!) {
+      nV! = n;
+      gV! = math.itos(i);
+    }
+  }
+  return gV!;
+};
+
+// PROGRAM DATA BASE
+
+klen = 20;
+dbStateKeyTb = file.cat(cts.dataPath, ["dbStateKey.tb"]);
+
+/// Path for images cut.
+/// \-> s
+cutPath = \-> return file.cat(cts.dataPath, ["cuts"]);;
+
+/// Path for images adjusted.
+/// \-> s
+adjustmentPath = \-> return file.cat(cts.dataPath, ["adjustments"]);;
+
+/// Initializes data base
+/// \ -> ()
+init = \ -> {
+  if (!file.exists(cts.dataPath)) {
+    file
+      .mkdir(cts.dataPath)
+      .cat(cts.dataPath, ["version.tb"])
+      .write(cts.dataVersion)
+    ;
+    dbStateKeyTb.write(cryp.genK(klen));
+
+    file.mkdir(cutPath());
+    file.mkdir(adjustmentPath());
+    confTb.init();
+    imagesTb.init();
+    return;
+  }
+  sys.throw("Data base already is initialized");
+};
+
+/// Returns the state identifier.
+/// \ -> ()
+readKey = \ -> return str.trim(dbStateKeyTb.read());;
+
+/// Checks the state identifier 'key' and returns:
+///   - If 'key' is valid, a new identifier.
+///   - If 'key' is not valid, an empty string.
+/// \s -> s
+checkKey = \key -> {
+  if (str.trim(dbStateKeyTb.read()) == key) {
+    newKey = cryp.genK(klen);
+    dbStateKeyTb.write(newKey);
+    return newKey;
+  }
+  return "";
+};
+
+/// Clears cut and adjustement paths.
+/// \-> ()
+clearIntermediatePaths = \-> {
+  file.del(cutPath()).mkdir();
+  file.del(adjustmentPath()).mkdir();
+};
+

@@ -1,0 +1,172 @@
+// Copyright 16-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Widget line.
+/// It is an array of string (runes + terminal format codes).
+/// NOTES: In similar way that arrays
+///   - A Widget line admits the operator '+'.
+///   - It is posible to use indexation and slices.
+///   - Also is posible to use the rest of array functions.
+
+import "cc";
+
+/// Constructor.
+/// It converts 'tx' in '<wln>', processing escape sequences bold, underline,
+/// videoInverse and italic (see 'cc.wxxx' functions).
+/// Other control codes, apart the mentioned escape sequences, are converted
+/// to 'cc.werror' (inclusive "\n").
+/// \s -> <wln>
+new = \tx -> {
+  Rs = []; //[s.]
+  :arr TxRs = str.toRunes(tx);
+  sz = TxRs.size();
+  iV = [0];
+  while (iV! < sz) {
+    r = TxRs[iV!];
+    if (r == "\u001b") {
+      Slice = TxRs.drop(iV!+1).take(3);
+      switch (Slice) {
+        ["[","0","m"],
+        ["[","1","m"],
+        ["[","7","m"],
+        ["[","4","m"],
+        ["[","3","m"]: {
+          if (iV! > 0) {
+            last = Rs.pop();
+            Rs.push(last + r + Slice[0] + Slice[1] + Slice[2]);
+            iV! += 3;
+          } else if (iV! < sz - 4) {
+            Rs.push(r + Slice[0] + Slice[1] + Slice[2] + TxRs[iV! + 4]);
+            iV! += 4;
+          } else {
+            Rs.push(cc.werror);
+          }
+        }
+        default: {
+          Slice = TxRs.drop(iV!+1).take(4);
+          switch (Slice) {
+            ["[","2","2","m"],
+            ["[","2","7","m"],
+            ["[","2","4","m"],
+            ["[","2","3","m"]: {
+              if (iV! > 0) {
+                last = Rs.pop();
+                Rs.push(last + r + Slice[0] + Slice[1] + Slice[2] + Slice[3]);
+                iV! += 4;
+              } else if (iV! < sz - 5) {
+                Rs.push(
+                  r + Slice[0] + Slice[1] + Slice[2] + Slice[3] + TxRs[iV! + 5]
+                );
+                iV! += 5;
+              } else {
+                Rs.push(cc.werror);
+              }
+            }
+            default: {
+              Rs.push(cc.werror);
+            }
+          }
+        }
+
+      }
+    } else if (r < " ") {
+      Rs.push(cc.werror);
+    } else {
+      Rs.push(r);
+    }
+    iV! += 1;
+  }
+  return Rs;
+};
+
+/// Make a blank '<wln>' of 'i' runes.
+/// \i -> <wln>
+fromBlank = \n ->
+  return arr.fromIter(iter.map([0:n], \i -> return " ";));;
+
+/// Make a '<wln>' of 'i' runes 'ch',
+/// 'ch' must have only one rune.
+/// \i, s -> <wln>
+fromRune = \n, ch ->
+  return arr.fromIter(iter.map([0:n], \i -> return ch;));;
+
+/// Returns the size of ln.
+/// \<wln> -> i
+size = \ln -> return arr.size(ln);;
+
+/// Types of alignment in the utility 'align'.
+/// i
+left, right, center =;
+
+/// Utility to align '<wln>'. Returns a new '<wln>' whose elements are shallow
+/// copies of 'L'.
+///   L   : Line to align.
+///   type: One of wln.left, wln.right o wln.center.
+///   size: Final width.
+/// \<wln>, i, i -> <wln>
+align = \L, type, size -> return alignChar(L, type, size, " ");;
+
+/// Utility to align '<wln>'. Returns a new '<wln>' whose elements are shallow
+/// copies of 'L'.
+///   L   : Line to align.
+///   type: One of field.left, field.right o field.center.
+///   sz  : Final width.
+///   char: Padding character. It can be one string or one <wln> with only
+///         one character.
+/// \<wln>, i, i, (s|<wln>) -> <wln>
+alignChar = \l, type, sz, char -> {
+  if (char == "" | char == []) char = " ";
+  pad = \n -> return sys.type(char) == "str"
+    ? arr.new(char, n)
+    : arr.new(char[0], n)
+  ;;
+
+  len = size(l);
+  if (len < sz) {
+    df = sz - len;
+    switch (type) {
+      left   : return l + pad(df);
+      right  : return pad(df) + l;
+      default: {
+        lg = df / 2;
+        return pad(lg) + l + pad(df - lg);
+      }
+    }
+  }
+  if (len > sz) {
+    switch (type) {
+      left : return l[:sz];
+      right: return l[-sz:];
+      default: {
+        df = (len - sz) / 2;
+        return l[df : df + sz];
+      }
+    }
+  }
+  return arr.copy(l);
+};
+
+/// Joins elements of 'lines' using 'sep'.
+/// \[(<wln>|s).], (<wln>|s) -> <wln>
+join = \Lines, sep -> {
+  if (sys.type(sep) == "str") sep = new(sep);
+  Rs = []; // <wln>
+  for (l = Lines) {
+    L = sys.type(l) == "str" ? new(l) : l;
+    for (R = L) Rs.push(R);
+    for (R = sep) Rs.push(R);
+  }
+  return Rs[:-arr.size(sep)];
+};
+
+/// Equals to join(Lines, "")
+/// NOTE: If Lines are everyone <wln>, it is posible to use the operator '+'.
+/// \[(<wln>|s).] -> <wln>
+cat = \Lines -> {
+  Rs = []; // <wln>
+  for (l = Lines) {
+    L = sys.type(l) == "str" ? new(l) : l;
+    for (R = L) Rs.push(R);
+  }
+  return Rs;
+};

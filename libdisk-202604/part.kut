@@ -1,0 +1,71 @@
+// Copyright 04-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Disk partition data definition.
+
+/// Constructor.
+///   name: Partition name (e.g.: "sda1").
+///   size: Text with partition size (e.g.: "475,5G").
+///   path: Mount point (e.g.: ["/media/deme/Verbatim-Red"]). If the partition
+///         is not mounted, its value is '[]'.
+/// \s,s,([s]|[]) -> <part>
+new : name, size, pathOp;
+
+/// Constructor from an array of type
+///   "sda1   8:1    0   512M  0 part /boot/efi",
+/// \s -> [(<part>|s), b]
+fromStr = \line -> {
+  :arr Parts = str.split(regex.replace(line, "\\s+", " "), " ");
+  if (Parts.size() < 4)
+    return ["'" + line + "': Wrong partition entry", false];
+  name = Parts[0];
+  if (!str.starts(name, "sd"))
+    return ["Partition name '" + name + "' does not start with 'sd'", false];
+  size = Parts[3];
+  pathOp = []; // ([s]|[])
+  if (Parts.size() > 6) pathOp.push(Parts[6]);
+
+  return [new(name, size, pathOp), true];
+};
+
+/// Returns "" if every partition of expected is in actual. (It does not check
+/// mount points).
+/// If an error happens, a message is returned.
+/// \[<part>.], [<part>.] -> s
+check = \Expected, :arr Actual -> {
+  for (pEx = Expected) {
+    pAcOp = Actual.find(\p -> return pEx[name] == p[name];);
+    if (!pAcOp) return pEx[name] + " not found";
+    pAc = pAcOp!;
+    if (pEx[size] != pAc[size])
+      return str.fmt(
+        "Expected %v of size %v. Found size %v",
+        [pEx[name], pEx[size], pAc[size]]
+      );
+  }
+  return "";
+};
+
+/// Returns "" if every partition of expected is in actual and both have the
+/// same mount point.
+/// If an error happens, a message is returned.
+/// \[<part>.], [<part>.] -> s
+/// \[<part>.], [<part>.] -> s
+checkMount = \Expected, :arr Actual -> {
+  for (pEx = Expected) {
+    pAcOp = Actual.find(\p -> return pEx[name] == p[name];);
+    if (!pAcOp) return pEx[name] + " not found";
+    pAc = pAcOp!;
+    if (pEx[size] != pAc[size])
+      return str.fmt(
+        "Expected %v of size %v. Found size %v",
+        [pEx[name], pEx[size], pAc[size]]
+      );
+    if (pEx[pathOp] != pAc[pathOp])
+      return str.fmt(
+        "Expected %v mount in %v. Found mount in %v",
+        [pEx[name], pEx[pathOp], pAc[pathOp]]
+      );
+  }
+  return "";
+};

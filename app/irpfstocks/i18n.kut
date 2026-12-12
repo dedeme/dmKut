@@ -1,0 +1,144 @@
+// Generate by kutI18n. Don't modify
+
+/// Internationalization management.
+
+esDic = {
+  "%0 Bad date.\nExpected (D)D/(M)M (e.g. 29/2)": "%0 Fecha incorrecta.\nSe esperaba (D)D/(M)M (p.e. 29/2)",
+  "%0 of %1 correction": "Corrección de %0 de %1",
+  "'%0' is missing": "Falta el valor de '%0'",
+  "'%0' is not a valid integer": "'%0' no es un entero válido",
+  "'%0' is not a valid number": "'%0' no es un número válido",
+  "(r)emove": "e",
+  "Accept": "Aceptar",
+  "Acq.": "Adq.",
+  "Add": "Añadir",
+  "Add Company": "Añadir compañía",
+  "Add Transaction": "Añadir Transacción",
+  "Add company": "Añadir compañía",
+  "Add transaction": "Añadir transacción",
+  "Annotation": "Anotación",
+  "Annotations of 'Stocks' and 'irpfstocks' of year %0 are different": "Las anotaciones de 'Stocks' e 'irpfstocks' del año %0 son diferentes",
+  "Blank value is not valid for cause": "Un texto en blanco no es válido para causa",
+  "Cancel": "Cancelar",
+  "Cash": "Caja",
+  "Cause": "Causa",
+  "Change Year": "Cambio de año",
+  "Change year": "Cambiar año",
+  "Close": "Cerrar",
+  "Date": "Fecha",
+  "Date %0 is duplicated": "Fache %0 está repetida",
+  "Edit": "Edición",
+  "Edit error": "Editar error",
+  "Edition end": "Fin de la  edición",
+  "Error": "Error",
+  "Fees": "Gastos",
+  "IRPF Stocks": "IRPF Stocks",
+  "Losses": "Pérd.",
+  "Modifications done will be reverted": "Las modificaciones efectuadas serán revertidas.",
+  "Modify / Remove Company": "Modificar / eliminar compañía",
+  "Modify / Remove Transaction": "Modificar / Eliminar transacción",
+  "Next field": "Campo siguiente",
+  "Nick": "Nick",
+  "Nick %0 is duplicated": "El nick %0 está repetido",
+  "No checked": "Sin comprobar",
+  "Previous field": "Campo anterior",
+  "Prof.": "Benef.",
+  "Remove": "Eliminar",
+  "Remove %0?": "¿Eliminar %0?",
+  "Sale": "Venta",
+  "Select annotation": "Seleccionar anotación",
+  "Select company": "Seleccionar compañía",
+  "Select row": "Seleccionar fila",
+  "Stk.": "Acc.",
+  "Stocks file '%0' not found": "No se han encontrado las acciones del archivo %0",
+  "Trans.": "Trans.",
+  "Transaction": "Transacción",
+  "Transmission - Acquisition (%0) <> Profits - Losses (%1)": "Trasmisión - Adquisición (%0) != Beneficios - Pérdidas (%1)",
+  "Tresure extra annotation": "Anotación añadida por Hacienda",
+  "Year %0 not found in %1": "No se ha encontrado el año %0 en %1"
+};
+/// \-> ()
+es = \-> Lang! = "es";;
+
+enDic = {
+  "%0 Bad date.\nExpected (D)D/(M)M (e.g. 29/2)": "%0 Bad date.\nExpected (D)D/(M)M (e.g. 29/2)",
+  "%0 of %1 correction": "%0 of %1 correction",
+  "'%0' is missing": "'%0' is missing",
+  "'%0' is not a valid integer": "'%0' is not a valid integer",
+  "'%0' is not a valid number": "'%0' is not a valid number",
+  "(r)emove": "r",
+  "Accept": "Accept",
+  "Acq.": "Acq.",
+  "Add": "Add",
+  "Add Company": "Add Company",
+  "Add Transaction": "Add Transaction",
+  "Add company": "Add company",
+  "Add transaction": "Add transaction",
+  "Annotation": "Annotation",
+  "Annotations of 'Stocks' and 'irpfstocks' of year %0 are different": "Annotations of 'Stocks' and 'irpfstocks' of year %0 are different",
+  "Blank value is not valid for cause": "Blank value is not valid for cause",
+  "Cancel": "Cancel",
+  "Cash": "Cash",
+  "Cause": "Cause",
+  "Change Year": "Change Year",
+  "Change year": "Change year",
+  "Close": "Close",
+  "Correction": "Correction",
+  "Date": "Date",
+  "Date %0 is duplicated": "Date %0 is duplicated",
+  "Edit": "Edit",
+  "Edit error": "Edit error",
+  "Edition end": "Edition end",
+  "Error": "Error",
+  "Fees": "Fees",
+  "IRPF Stocks": "IRPF Stocks",
+  "Losses": "Losses",
+  "Modifications done will be reverted": "Modifications done will be reverted",
+  "Modify / Remove Company": "Modify / Remove Company",
+  "Modify / Remove Transaction": "Modify / Remove Transaction",
+  "Next field": "Next field",
+  "Nick": "Nick",
+  "Nick %0 is duplicated": "Nick %0 is duplicated",
+  "No checked": "No checked",
+  "Previous field": "Previous field",
+  "Prof.": "Prof.",
+  "Remove": "Remove",
+  "Remove %0?": "Remove %0?",
+  "Sale": "Sale",
+  "Select annotation": "Select annotation",
+  "Select company": "Select company",
+  "Select row": "Select row",
+  "Stk.": "Stk.",
+  "Stocks file '%0' not found": "Stocks file '%0' not found",
+  "Trans.": "Trans.",
+  "Transaction": "Transaction",
+  "Transmission - Acquisition (%0) <> Profits - Losses (%1)": "Transmission - Acquisition (%0) != Profits - Losses (%1)",
+  "Tresure extra annotation": "Tresure extra annotation",
+  "Year %0 not found in %1": "Year %0 not found in %1"
+};
+/// \-> ()
+en = \-> Lang! = "en";;
+
+//: \s -> {s.}
+dicByKey = \s -> return switch (s) {
+  "es": esDic;
+  "en": enDic;
+  default: "Unreachable";
+};;
+
+Lang = ["es"];
+/// \-> s
+getLang = \-> return Lang!;;
+
+/// \s -> s
+tlt = \s -> {
+  T = dic.get(dicByKey(Lang!), s);
+  return !T ? s : T!;
+};
+
+/// \s, [s.] -> s
+fmt = \tp, Rpls -> {
+  R = [tp];
+  for (i = 0:arr.size(Rpls)) R! = str.replace(R!, "%" + sys.toStr(i), Rpls[i]);
+  return R!;
+};

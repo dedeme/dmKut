@@ -1,0 +1,101 @@
+// Generate by kutI18n. Don't modify
+
+/// Internationalization management.
+
+esDic = {
+  "ACTIVE": "ACTIVOS",
+  "About": "Créditos",
+  "Accept": "Aceptar",
+  "Activate All": "Activar todos",
+  "Cancel": "Cancelar",
+  "Close": "Cerrar",
+  "Command": "Instrucción",
+  "Delete '%0'?": "¿Eliminar '%0'?",
+  "Error": "Error",
+  "Fail lounching '%0'.": "Fallo lanzando '%0'.",
+  "Id": "Id",
+  "Launching all stopped servers": "Lanzando todos los servidores detenidos",
+  "Launching server '%0'?": "¿Lanzar el servidor '%0'?",
+  "List": "Lista",
+  "Management": "Gestión",
+  "Modify": "Modificar",
+  "New": "Nuevo",
+  "PID of server '%0' not found.": "No se encuentra el PID del servidor '%0'",
+  "Port": "Puerto",
+  "Port %0 can not be closed": "No se puede cerrar el puerto '%0'",
+  "SLEEPING": "DETENIDOS",
+  "Server '%0' lounched.": "Se lanzó el servidor '%0'.",
+  "Server '%0' not found.": "No se encuentra el servidor '%0'",
+  "Server '%0' stopped.": "Se ha detenido el servidor '%0'",
+  "Server command is missing": "Falta la instrucción del servidor",
+  "Server id '%0' is duplicated": "El identificador '%0' está repetido.",
+  "Server identifier is missing": "Falta el identificador del servidor",
+  "Server port is missing": "Falta el puerto del servidor",
+  "Server port must be 4 digits, but it is '%0'": "El puerto del servidor debe consistir en 4 dígitos, pero es '%0'",
+  "Servers Control": "Controlador de Servidores",
+  "Servers lounched.": "Servidores lanzados.",
+  "Stop server '%0'?": "¿Detener el servidor '%0'?",
+  "Warnings": "Advertencias",
+  "Without Servers": "Sin servidores"
+};
+/// \-> ()
+es = \-> Lang! = "es";;
+
+enDic = {
+  "ACTIVE": "ACTIVE",
+  "About": "About",
+  "Accept": "Accept",
+  "Activate All": "Activate All",
+  "Cancel": "Cancel",
+  "Close": "Close",
+  "Command": "Command",
+  "Delete '%0'?": "Delete '%0'?",
+  "Error": "Error",
+  "Fail lounching '%0'.": "Fail lounching '%0'.",
+  "Id": "Id",
+  "Launching all stopped servers": "Launching all stopped servers",
+  "Launching server '%0'?": "Launching server '%0'?",
+  "List": "List",
+  "Management": "Management",
+  "Modify": "Modify",
+  "New": "New",
+  "PID of server '%0' not found.": "PID of server '%0' not found.",
+  "Port": "Port",
+  "Port %0 can not be closed": "Port %0 can not be closed",
+  "SLEEPING": "SLEEPING",
+  "Server '%0' lounched.": "Server '%0' lounched.",
+  "Server command is missing": "Server command is missin",
+  "Server id '%0' is duplicated": "Server id '%0' is duplicated",
+  "Server identifier is missing": "Server identifier is missing",
+  "Server port is missing": "Server port is missing",
+  "Server port must be 4 digits, but it is '%0'": "Server port must be 4 digits, but it is '%0'",
+  "Servers Control": "Servers Control",
+  "Warnings": "Warnings",
+  "Without Servers": "Without Servers"
+};
+/// \-> ()
+en = \-> Lang! = "en";;
+
+//: \s -> {s.}
+dicByKey = \s -> return switch (s) {
+  "es": esDic;
+  "en": enDic;
+  default: "Unreachable";
+};;
+
+Lang = ["es"];
+/// \-> s
+getLang = \-> return Lang!;;
+
+/// \s -> s
+tlt = \s -> {
+  T = dic.get(dicByKey(Lang!), s);
+  return !T ? s : T!;
+};
+
+/// \s, [s.] -> s
+fmt = \tp, Rpls -> {
+  R = [tp];
+  for (i = 0:arr.size(Rpls)) R! = str.replace(R!, "%" + sys.toStr(i), Rpls[i]);
+  return R!;
+};

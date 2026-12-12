@@ -1,0 +1,15 @@
+// Copyright 06-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "libmkt/plmkt";
+
+/// Read volume average (in €) of serveral companies.
+/// Returns one value for each company. If data can not be read, the company
+/// value is set to 0.
+///   dpath  : Directory with files 'NICK'.tb.
+///   samples: Number of samples to make the average.
+///   Cos    : Nicks of companies to read.
+/// \s, i, [s.] -> [f.]
+read = \dpath, samples, Cos ->
+  return plmkt.exec("libmkt_volumes_read", [dpath, samples, Cos]);;
+

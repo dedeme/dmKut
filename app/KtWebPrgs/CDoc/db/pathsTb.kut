@@ -1,0 +1,28 @@
+// Copyright 11-Mar-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// [<paths>.] table.
+
+import "cts";
+import "data/dpath";
+import "db";
+
+fpath = file.cat(cts.dataPath, ["paths.tb"]);
+
+/// Initializes table.
+/// \ -> ()
+init = \ -> if (!fpath.exists()) write([]);;
+
+/// Reads table.
+/// \ -> [<dpath>.]
+read = \ -> return arr.map(
+    js.r(fpath.read()),
+    \:dpath p -> {
+        p.setIsValid(file.isDirectory(p.spath));
+        return p;
+      }
+  );;
+
+/// Writes table.
+/// \[<dpath>.] -> ()
+write = \tb -> fpath.write(js.w(tb));;

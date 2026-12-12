@@ -1,0 +1,55 @@
+// Copyright 05-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Dynamic list.
+
+import "clippedIx";
+
+// Constructor
+//   cix: Clipped index.
+//   L  : List to wrap.
+// \<clippedIx>, [*.] -> <dlist>
+new0 : cix, L;
+
+/// Constructor.
+/// Returns a 'dlist' with its cursor placed at position 0.
+///   L  = Immutable list to wrap. It must have at least one element.
+///   sz = Number of rows to clip.
+/// \[*.], i -> <dlist>
+new = \L, sz -> return new0(clippedIx.new(arr.size(L) - 1, sz), L);;
+
+/// Returns the size of the wrapped list.
+/// \<dlist> -> i
+size = \dl -> return arr.size(dl[L]);;
+
+/// Returns the wiew size of 'Dl'.
+/// \<dlist> -> i
+viewSize = \dl -> return clippedIx.pg(dl[cix]);;
+
+/// Returns the current view of 'Dl'
+/// \<dlist> -> [*.]
+clip = \dl -> {
+  :clippedIx i = dl[cix];
+  L = dl[L];
+  ix = i.ix();
+  return L[ix : ix + i.pg()];
+};
+
+/// Move the index to ix.
+///   dl: Dynamic list.
+///   ix: Index value. It can be out of range.
+/// \<clippedIx>, i -> ()
+go = \dl, ix -> clippedIx.go(dl[cix], ix);;
+
+/// Move index 'n' positions.
+///   dl: Dynamic list.
+///   n  : Desplacement. It can be positive or negative and be out of range.
+/// \<clippedIx>, i -> ()
+move = \dl, n -> clippedIx.move(dl[cix], n);;
+
+/// Move index 'n' pages.
+///   dl: Dynamic list.
+///   n  : Desplacement in pages. It can be positive or negative and be out
+///        of range.
+/// \<clippedIx>, i -> ()
+movePg = \dl, n -> clippedIx.movePg(dl[cix], n);;

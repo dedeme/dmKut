@@ -1,0 +1,246 @@
+// Copyright 27-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Servers list UI.
+
+import "libdm/okwe";
+import "libgtk/wg";
+import "libgtk/gtkBox";
+import "fns/listFns";
+import "data/listMd";
+import "data/serverRc";
+import "dialogs";
+import "ui";
+import "i18n";
+
+II = i18n.tlt;
+
+/// Shows page.
+///   bx  : Container
+///   svOp: Server to edit.
+/// \<gtkBox>, [<serverRc>] -> ()
+show = \:gtkBox bx, svOp -> {
+  mdRs = listFns.model();
+  dialogs.rsInfo(
+    mdRs,
+    \md -> showMd(md, bx, svOp);,
+    \ -> bx.set(ui.logoBox());
+  );
+};
+
+// Constructs page.
+// \<listMd>, <gtkBox>, [<serverRc>] -> ()
+showMd = \:listMd md, :gtkBox bx, svOp -> {
+  // [<serversRc>.]
+  :arr Svs = md.Svs;
+  for (:serverRc s = Svs) s.id = [str.toUpper(s.id), s.id];
+  Svs.sort(\:serverRc s1, :serverRc s2 ->
+    return str.toUpper(s1.id[0]) < str.toUpper(s2.id[0]);
+  );
+  for (:serverRc s = Svs) s.id = s.id[1];
+
+  btNew = wg.newButton()
+    .css("list-new-button")
+    .text(II("New"))
+  ;
+  lbModify = wg.newLabel()
+    .css("list-new-button")
+    .html("<a href='modfiy' class='link'>" + II("Modify") + "</a>")
+  ;
+  lbCancel = wg.newLabel()
+    .css("list-new-button")
+    .html("<a href='modfiy' class='link'>" + II("Cancel") + "</a>")
+  ;
+  inId = wg.newEntry()
+    .css("list-id")
+    .hexpand(true)
+  ;
+  inPort = wg.newEntry()
+    .css("list-port")
+    .hexpand(false)
+  ;
+  inCommand = wg.newEntry()
+    .hexpand(true)
+  ;
+  if (!!svOp) {
+    :serverRc sv = svOp!;
+    inId.value(sv.id);
+    inPort.value(sv.port);
+    inCommand.value(sv.command);
+  }
+
+  // Control -----------------------------------------------
+
+  btNew.on(wg.click, \ -> {
+    svRs = serverRc.newChecked(
+      inId.getValue(), inPort.getValue(), inCommand.getValue()
+    );
+    svErr = okwe.bind(
+      okwe.fromRs(svRs),
+      \:serverRc sv -> {
+        ix = Svs.index(\:serverRc s -> return s.id == sv.id;);
+        if (ix != -1)
+          return okwe.err(i18n.fmt(
+            II("Server id '%0' is duplicated"), [sv.id]
+          ));
+        else
+          return okwe.ok(sv);
+      }
+    );
+    dialogs.rsInfo(
+      svErr,
+      \sv -> {
+          listFns.add(sv);
+          show(bx, []);
+        },
+      \ -> inId.focus();
+    );
+  });
+  lbModify.on(wg.link, \l -> {
+    svRs = serverRc.newChecked(
+      inId.getValue(), inPort.getValue(), inCommand.getValue()
+    );
+    svErr = okwe.bind(
+      okwe.fromRs(svRs),
+      \:serverRc sv -> {
+        ix = Svs.index(\:serverRc s -> return s.id == sv.id;);
+        :serverRc previousSv = svOp!;
+        if (previousSv.id == sv.id) {
+          return okwe.ok(sv);
+        } else {
+          if (ix != -1)
+            return okwe.err(i18n.fmt(
+              II("Server id '%0' is duplicated"), [sv.id]
+            ));
+          else
+            return okwe.ok(sv);
+        }
+      }
+    );
+    dialogs.rsInfo(
+      svErr,
+      \sv -> {
+          listFns.update(svOp!, sv);
+          show(bx, []);
+        },
+      \ -> inId.focus();
+    );
+  });
+  lbCancel.on(wg.link, \l -> {
+    show(bx, []);
+  });
+  inId.on(wg.activate, \ -> {
+    inPort.focus();
+  });
+  inPort.on(wg.activate, \ -> {
+    inCommand.focus();
+  });
+  inCommand.on(wg.activate, \ -> {
+    btNew.focus();
+  });
+
+  // Delete server.
+  //    i: Svs index.
+  // \i -> ()
+  mkEditLb = \ix -> {
+    im = wg.newImage("edit");
+    if (!svOp)
+      im
+        .cursor("pointer")
+        .onMouse("pressed", \a, b, c -> show(bx, [Svs[ix]]);)
+      ;
+    else
+      im
+        .css("list-opacity")
+      ;
+    return im;
+  };
+
+  // Edit server.
+  //    i: Svs index.
+  // \i -> ()
+  mkDeleteLb = \ix -> {
+    im = wg.newImage("delete");
+    if (!svOp)
+      im
+        .cursor("pointer")
+        .onMouse("pressed", \a, b, c ->
+          dialogs.confirm(
+            i18n.fmt(II("Delete '%0'?"), [Svs[ix][serverRc.id]]),
+            \option -> if (option) {
+              listFns.remove(Svs[ix][serverRc.id]);
+              show(bx, []);
+            }););
+    else
+      im
+        .css("list-opacity")
+      ;
+    return im;
+  };
+
+  // View --------------------------------------------------
+
+  body = !Svs
+    ? wg.newBoxv()
+        .add(wg.newLabel().text(II("Without Servers")))
+        .add(ui.logoBox())
+    : wg.newBoxv()
+      .add(wg.newList(
+          !!svOp,
+          Svs.reduce([[], 0], \R, :serverRc sv -> {
+            :arr Strs = R[0];
+            ix = R[1];
+            return [
+              Strs.push(js.w([math.itos(R[1]), sv.id, sv.port, sv.command])),
+              ix + 1
+            ];
+          })[0]
+          , \cbox, value -> {
+              :wg bx = wg.new(wg.box, cbox);
+              Row = js.r(value);
+              bx
+                .add(wg.newBox()
+                  .hexpand(true)
+                  .css("border-bottom")
+                  .add(mkEditLb(math.stoi(Row[0])!))
+                  .add(mkDeleteLb(math.stoi(Row[0])!))
+                  .add(wg.newLabel()
+                    .halign("left")
+                    .html(
+                      "<tt>" + Row[2] + " | " + Row[1] + "\n" + Row[3] + "</tt>"
+                    )))
+              ;
+            }
+        )
+        .css("border")
+        .scroll(!svOp
+          ? 0
+          : Svs.index(\:serverRc s -> return s.id == svOp![serverRc.id];)))
+  ;
+
+  bx.set(wg.newBoxv()
+    .add(wg.newHseparator())
+    .add(wg.newBoxv()
+      .css(!svOp ? "noCss" : "list-back")
+      .add(wg.newBox()
+        .add(!svOp
+          ? btNew
+          : wg.newBoxv().valign("bottom").adds([lbModify, lbCancel]))
+        .add(wg.newBoxv()
+          .add(wg.newLabel()
+            .css("list-box-label").halign("left").text(II("Id")))
+          .add(inId))
+        .add(wg.newBoxv()
+          .add(wg.newLabel()
+            .css("list-box-label").halign("left").text(II("Port")))
+          .add(inPort)))
+      .add(wg.newBox()
+        .add(wg.newBoxv()
+          .add(wg.newLabel()
+            .css("list-box-label").halign("left").text(II("Command")))
+          .add(inCommand))))
+    .add(wg.newHseparator())
+    .add(body)
+  );
+  inId.focus();
+};

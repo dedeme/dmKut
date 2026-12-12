@@ -1,0 +1,236 @@
+// Copyright 11-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// IRPF stocks management.
+
+import "libtrm/cc";
+import "libtrm/wg";
+import "libtrm/dlist";
+import "libtrm/ttxt";
+import "libtrm/wln";
+import "libtrm/win";
+import "db/additionsTb";
+import "db/correctionsTb";
+import "db/fakeCosTb";
+import "data/coAnn";
+import "data/coData";
+import "data/pgrs";
+import "data/fakeCo";
+import "fakeCoUi";
+import "coUi";
+import "ui";
+import "db";
+import "i18n";
+
+II = i18n.tlt;
+
+/// \s -> <pgrs>
+run = \year -> {
+  // [<ann>.]
+  error = db.setInitialData(year);
+  if (error != "") {
+    sys.print(cc.wcur3);
+    win.new([]).print();
+    ui.alert(error);
+    sys.print(cc.wcur0);
+    sys.print(cc.wclear);
+    return;
+  }
+
+  ui.setHeader(year);
+
+  // MODEL
+  coDataV = [db.update()];
+  pgrsV = [pgrs.noAction()];
+
+  // END-MODEL
+
+  nickRowSelOp = []; // ([i]|[])
+  while () {
+    if (pgrs.isUpdate(pgrsV!)) {
+      coDataV! = db.update();
+      pgrsV! = pgrs.noAction();
+    }
+
+    :coData coDt = coDataV!;
+    :arr AllNicks = coDt.nicks();
+    list = dlist.new(
+      !nickRowSelOp
+        ? coDt.summary(AllNicks)
+        : \ -> {
+            ix = math.stoi(nickRowSelOp!)!;
+            return coDt.summary(AllNicks.drop(ix * 10).take(10));
+          }()
+      , 45
+    );
+
+    // {<coData>.} :: {nick:data}
+    :dic CoData = coDt;
+
+    :arr Nicks = CoData.keys();
+    Nicks.sort(\n1, n2 -> return n1 < n2;);
+
+    // COMPANIES -------------------------------------------
+
+    NickRows = []; // [<tln>.] -> <field>
+    for (nRow = 0 : 1000) {
+      n0 = nRow * 10;
+      if (n0 >= Nicks.size()) break;
+
+      :arr Cos = []; // [<tln>.]
+      for (nCol = 0 : 10) {
+        n = n0 + nCol;
+        if (n >= Nicks.size()) {
+          Cos.push(wln.fromBlank(9));
+          continue;
+        }
+        :str nick = Nicks[n];
+        :coData cod = CoData[nick];
+        nRowStr = math.itos(nRow);
+        nColStr = math.itos(nCol);
+
+        Cos.push(wln.cat([
+          "(" +
+            (!nickRowSelOp | nickRowSelOp! != nRowStr ? " " : nColStr) +
+            ") " +
+            ui.stateSym(cod.state()),
+          ui.fnk(!cod.Trans ? cc.italic(nick) : nick)
+        ]));
+      }
+
+      NickRows.push(wln.cat([
+        "(" + (!nickRowSelOp ? math.itos(nRow) : " ") + ") | ",
+        wln.join(Cos, " · ")
+      ]));
+    }
+
+    // SUMMARY ---------------------------------------------
+
+    pfs, lss = arr.reduce(CoData.values(), [0.0, 0.0], \R, :coData cd ->
+      return [R[0] + cd.profits, R[1] + cd.losses];
+    );
+    Fsummary = [
+      wln.join([ui.fn2(II("Prof.")), ui.fn2(II("Losses"))], " | "),
+      wln.new("---------- | ----------"),
+      wln.join([ui.fnn2(pfs), ui.fnn2(lss)], " | ")
+    ];
+
+    // LIST ------------------------------------------------
+
+    lsep = wln.new(" | ");
+    Wlist = arr.map(list.clip(), \E -> {
+      nick = E[0];
+      :coData data = E[1];
+      return
+        wln.new(ui.stateSym(coData.state(E[1]))) +
+          ui.fnk(!data.Trans ? cc.italic(nick) : nick) + lsep +
+          ui.fnn1(data.stocks) + lsep +
+          ui.fnn2(data.transmission) + lsep +
+          ui.fnn2(data.acquisition) + lsep +
+          ui.fnn2(data.profits) + lsep +
+          ui.fnn2(data.losses)
+      ;
+    });
+    Wlist.unshift(wln.new(
+      "-----" + " | " +
+        "------" + " | " +
+        "----------" + " | " +
+        "----------" + " | " +
+        "----------" + " | " +
+        "----------"
+    ));
+    Wlist.unshift(
+      wln.new(II("Nick") + " ") + lsep +
+        ui.fn1(II("Stk.")) + lsep +
+        ui.fn2(II("Trans.")) + lsep +
+        ui.fn2(II("Acq.")) + lsep +
+        ui.fn2(II("Prof.")) + lsep +
+        ui.fn2(II("Losses"))
+    );
+
+    // WINDOW ----------------------------------------------
+
+    :wln bar0 = !nickRowSelOp
+      ? wln.new(
+          cc.wh + cc.wh + " (" + cc.wesc + ") " +
+          (!nickRowSelOp ? II("Close") : II("Back")) + " " +
+          cc.wh + cc.wh + " (+) " + II("Add company") + " " +
+          cc.wh + cc.wh + " (y) " + II("Change year") + " " +
+          cc.wh + cc.wh + " (0-" + js.w(NickRows.size() - 1) + ") " +
+            II("Select row") + " "
+        )
+      : wln.new(
+          cc.wh + cc.wh + " (" + cc.wesc + ") " +
+          (!nickRowSelOp ? II("Close") : II("Back")) + " " +
+          cc.wh + cc.wh + " (0-" + js.w(Wlist.size() - 3) + ") " +
+            II("Select company") + " "
+        )
+    ;
+    bar = bar0.alignChar(wln.left, win.getWidth(), cc.wh);
+
+    win.new(
+      ui.getHeader() +
+      NickRows.map(\r ->
+        return win.row("c", "", [[r]]);
+      ) + [
+        win.hrule(" "),
+        win.row("c", "", [wg.frame(Fsummary)]),
+        win.hrule(" "),
+        win.row("l", "", [[bar]])
+      ] + [
+        win.row("c", "", [wg.frame(Wlist)])
+      ]
+    ).print();
+
+    // ENTRY -----------------------------------------------
+
+    e = sys.readChar();
+
+    if (!nickRowSelOp) {
+      switch (e) {
+        "+": {
+          fkCoOp = fakeCoUi.run(
+            pfs, lss, Nicks, "", coData.new([], 0, 0.0, 0.0, 0.0, 0.0, "")
+          );
+          if (!!fkCoOp) {
+            fakeCosTb.write(
+              year,
+              arr.push(fakeCosTb.read(year), fkCoOp!)
+            );
+            pgrsV! = pgrs.update();
+          }
+        }
+        "y": return pgrs.update();
+        cc.esc: return pgrs.finish();
+        default: for (i = 0 : NickRows.size()) if (math.itos(i) == e)
+                   nickRowSelOp.push(math.itos(i));
+      }
+    } else {
+      switch (e) {
+        cc.esc: nickRowSelOp.pop();
+        default: for (i, E = list.clip()) if (math.itos(i) == e) {
+            if (!E[1][coData.Trans]) {
+              nick = E[0];
+              fkCoOp = fakeCoUi.run(pfs, lss, Nicks, nick, E[1]);
+              if (!!fkCoOp) { // fkCoOp is [fakeCo] or [[]]
+                fkCo = fkCoOp!;
+                FkCos = arr.filter(
+                  fakeCosTb.read(year),
+                  \:fakeCo c -> return c.nick != nick;
+                );
+
+                if (!!fkCo)  // !fkCo is remove and !!fkCo modify
+                  FkCos.push(fkCo);
+
+                fakeCosTb.write(year, FkCos);
+                pgrsV! = pgrs.update();
+              }
+            } else {
+              pgrsV! = coUi.run(year, E[0]);
+            }
+            nickRowSelOp.pop();
+          }
+      }
+    }
+  }
+};

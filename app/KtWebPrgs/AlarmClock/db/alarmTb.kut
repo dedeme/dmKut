@@ -1,0 +1,22 @@
+// Copyright 02-Mar-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// [<alarm>.] table.
+
+import "cts";
+import "data/alarm";
+import "db";
+
+fpath = file.cat(cts.dataPath, ["alarm.tb"]);
+
+/// Initializes table.
+/// \ -> ()
+init = \ -> if (!fpath.exists()) write([]);;
+
+/// Reads table.
+/// \ -> [<alarm>.]
+read = \ -> return arr.map(js.r(fpath.read()), alarm.fromJs);;
+
+/// Writes table.
+/// \[<alarm>.] -> ()
+write = \tb -> fpath.write(js.w(tb));;

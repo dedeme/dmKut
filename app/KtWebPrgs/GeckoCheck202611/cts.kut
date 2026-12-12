@@ -1,0 +1,31 @@
+// Copyright 07-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Constants.
+
+import "libKtWeb/global";
+
+/// Application name.
+/// s
+appName = "GeckoCheck";
+/// Application version.
+/// s
+version = "202611";
+/// Application path.
+/// s
+appPath = file.cat(global.root, ["prgs", appName, "kut"]);
+/// Data version.
+/// s
+dataVersion = "202611";
+/// Data path.
+/// s
+dataPath = file.cat(global.cgiRoot, [appName]);
+/// Current fix incomes path.
+/// s
+accDiariesPath = "/dm/KtWeb/dmcgi/Market/acc/diaries";
+/// Companies table path.
+/// s
+cosTbPath = "/dm/KtWeb/dmcgi/Market/cos.tb";
+/// Server codes table.
+/// s
+svCodesPath = "/dm/KtWeb/dmcgi/Market/svCodes.tb";

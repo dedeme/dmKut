@@ -1,0 +1,30 @@
+// Copyright 16-Dec-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// [<meal>.] table.
+
+import "cts";
+import "data/meal";
+
+fpath = file.cat(cts.dataPath, ["meal.tb"]);
+
+/// Initializes table.
+/// \ -> ()
+init = \ -> if (!fpath.exists())
+  write([
+    meal.new("REST(1)", 0, 0, 0, 0, 900, ["REST"], ""),
+    meal.new("REST(2)", 0, 0, 0, 0, 1200, ["REST"], ""),
+    meal.new("REST(3)", 0, 0, 0, 0, 1600, ["REST"], "")
+  ]);;
+
+/// Reads table.
+/// \ -> [<meal>.]
+read = \ -> return js.r(fpath.read());;
+
+/// Reads table as JSON string.
+/// \ -> s
+readJs = \ -> return fpath.read();;
+
+/// Writes table.
+/// \[<meal>.] -> ()
+write = \tb -> fpath.write(js.w(tb));;

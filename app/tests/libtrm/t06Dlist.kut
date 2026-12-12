@@ -1,0 +1,64 @@
+// Copyright 05-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Dlist
+
+import "libtrm/cc";
+import "libtrm/wg";
+import "libtrm/ttxt";
+import "libtrm/dlist";
+import "i18n";
+
+II = i18n.tlt;
+IIf = i18n.fmt;
+
+/// \ -> ()
+run2 = \:dlist List -> {
+  sz = List.viewSize();
+  while () {
+    Rows = [];
+    for (i, E = List.clip()) {
+      Rows.push(wg.row("", "", [
+        wg.text(11, "", "([e|d]" + math.itos(i) + ")"),
+        wg.text(4, "r", E[0]),
+        wg.text(3, "c", "|"),
+        wg.text(25, "", E[1])
+      ]));
+    }
+
+    sys.println(wg.win([
+      wg.row("", "", [ttxt.new(wg.getWidth(), 0, """
+        Usar:
+        Flechas.
+        Inicio - fin.
+        RePg - avPg
+        Escape para terminar."""
+      ).toField()]),
+      wg.hrule("")
+    ] +
+      Rows
+    ));
+
+    e = sys.readChar();
+    switch (e) {
+      cc.up: List.move(-1);
+      cc.down: List.move(1);
+      cc.left: List.move(-sz / 2);
+      cc.right: List.move(sz / 2);
+      cc.pgup: List.movePg(-1);
+      cc.pgdn: List.movePg(1);
+      cc.home: List.go(0);
+      cc.end: List.go(List.size() - 1);
+      cc.esc: break;
+    }
+  }
+};
+
+/// \ -> ()
+run = \ -> {
+  L = arr.fromIter(iter.map([1000:10000], \n -> {
+    ns = math.itos(n);
+    return [ns, "Value is " + ns];
+  }));
+  run2(dlist.new(L, 20));
+};

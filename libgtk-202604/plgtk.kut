@@ -1,0 +1,20 @@
+// Copyright 09-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// C market plug-in
+
+plgtk = plugin.open(file.parent(mFILE).cat(["libkgtk.so"]));
+
+/// Excutes C function.
+///   fn  :  Funtion to execute.
+///   Pars: Function parameters.
+/// \s, [*.] -> *
+exec = \fn, Pars -> return plugin.exec(plgtk, fn, Pars);;
+
+/// Run C procedure.
+///   fn  :  Funtion to execute.
+///   Pars: Function parameters.
+/// \s, [*.] -> ()
+run = \fn, Pars -> {
+  plugin.exec(plgtk, fn, Pars);
+};

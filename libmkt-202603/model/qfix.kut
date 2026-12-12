@@ -1,0 +1,78 @@
+// Copyright 04-Apr-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Fix model.
+
+import "libmkt/plmkt";
+import "../model";
+
+/// Returns a new 'qfix' model.
+/// \ -> <model>
+new = \ -> return model.new(
+    "QFIJO",
+    "Quantum fijo",
+    ["Salto"],
+    [model.percParam]
+  );;
+
+//: \f, f, f -> f
+downGap = \q, jmp, lgJmp ->
+  return math.pow(jmp, math.round(math.log(q)/lgJmp, 0) - 1.0);;
+//: \f, f, f -> f
+upGap = \q, jmp, lgJmp ->
+  return math.pow(jmp, math.round(math.log(q)/lgJmp, 0) + 1.0);;
+//: \f, f, f -> f
+downGap2 = \q, ref, jmp, lgJmp -> {
+  ref2 = ref * jmp;
+  return ref2 * math.sqrt(jmp) >= q ? ref : downGap2(q, ref2, jmp, lgJmp);
+};
+//: \f, f, f -> f
+upGap2 = \q, ref, jmp, lgJmp -> {
+  ref2 = ref / jmp;
+  return ref2 / math.sqrt(jmp) <= q ? ref : upGap2(q, ref2, jmp, lgJmp);
+};
+
+/// Returns a new [isSold, reference, closes array] of one company,
+/// where:
+/// state -> is true if the company is not in stock.
+/// reference -> is the new company reference.
+/// closes -> Closes used for calculating references.
+///   Ref   : Reference data of previous calculus
+///           ([isSold, reference, closes array]).
+///           'reference' is equals -1 when it is not fixed the initial one.
+///   cl    : Current close.
+///   Params: Model parameters.
+/// \ [b, f, [f.]], f, [f.] -> [b, f, [f.]]
+ref = \Ref, cl, Params -> {
+  jmp = Params[0] + 1.0;
+  lgJmp = math.log(jmp);
+
+  isSold = Ref[0];
+  rf = Ref[1];
+  Cls = Ref[2];
+  if (rf < 0.0) return [
+      false,
+      math.pow(jmp, math.round(math.log(cl)/lgJmp, 0) - 1.0) / jmp,
+      [cl]
+    ];
+
+  cl0 = Cls[0];
+  if (cl0 <= rf) {
+    if (cl < cl0) {
+      return [true, upGap2(cl, rf, jmp, lgJmp), [cl]];
+    } else if (cl > rf) {
+      return [false, downGap(cl, jmp, lgJmp), [cl]];
+    }
+  } else {
+    if (cl > cl0) {
+      return [false, downGap2(cl, rf, jmp, lgJmp), [cl]];
+    } else if (cl < rf) {
+      return [true, upGap(cl, jmp, lgJmp), [cl]];
+    }
+  }
+  return [isSold, rf, [cl]];
+};
+
+/// \<cquotes>, [f.] -> [[f.].]
+refs = \cqts, Params ->
+  return plmkt.exec("libmkt_qfix_refs", [cqts, Params]);;

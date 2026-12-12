@@ -1,0 +1,58 @@
+// Copyright 06-Mar-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Creates a file list for using with ffmpeg.
+/// RUN inside the file directory.
+///
+/// NOTES
+/// -----
+///
+/// Create a text file
+///
+/// file '/path/to/first.mp3'
+/// file '/path/to/second.mp3'
+///
+/// and then
+///
+/// fmpeg -f concat -safe 0 -i select.txt -c copy output.mp3
+///
+/// -------------
+/// MANUAL
+///
+/// Instructions
+///
+/// Create a file mylist.txt with all the files you want to have concatenated in the following form (lines starting with a # are ignored):
+///
+/// # this is a comment
+/// file '/path/to/file1.wav'
+/// file '/path/to/file2.wav'
+/// file '/path/to/file3.wav'
+///
+/// Note that these can be either relative or absolute paths. Then you can stream copy or re-encode your files:
+///
+/// ffmpeg -f concat -safe 0 -i mylist.txt -c copy output.wav
+
+ext = ".mp3";
+Fs = arr.filter(file.dir("./"), \f -> return str.ends(f, ext););
+
+if (!Fs) {
+  sys.println("No file " + ext + " found.");
+  sys.println("ffmpegPaste should be run inside the music files directory.");
+  return;
+}
+
+// Remove "'" changing it by "_".
+for (:str f = Fs) {
+  if (f.index("'") != -1) {
+    f2 = f.replace("'", "_");
+    file.rename(f, f2);
+  }
+}
+// ---
+
+arr.sort(Fs, \f1, f2 -> return f1 < f2;);
+tx = arr.join(arr.map(Fs, \f ->
+  return "file '" + f + "'";
+), "\n");
+file.write("select.txt", tx);
+

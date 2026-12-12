@@ -1,0 +1,62 @@
+// Copyright 02-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "libtrm/wg";
+import "i18n";
+
+II = i18n.tlt;
+IIf = i18n.fmt;
+
+run2 = \:arr Prgs -> {
+  while (true) {
+    Es = []; //[[s,s,s].]
+    for (i, P = Prgs)
+      Es.push([P[0] ? "+" : "-", math.itos(i + 1), P[1]]);
+    Es.push(["-", "", ""]);
+    Es.push([
+      Prgs.all(\P -> return P[0];)
+      ? "+"
+      : Prgs.any(\P -> return P[0];)
+        ? "/"
+        : "-",
+      "0",
+      II("All")
+    ]);
+
+    quitBt = wg.button(15, "\u2297", II("Quit"));
+    checkBt = wg.button(15, "\u21B2", II("Check"));
+
+    sys.println(wg.win([
+      wg.row("c", "", [wg.title("Integrity")]),
+      wg.row("1", "mbmb",
+        [ wg.check(Es),
+          quitBt,
+          wg.separator(2),
+          checkBt
+        ])
+    ]));
+    e = sys.readChar();
+
+    switch (e) {
+      "\u000a": break;
+      "\u001b": break;
+      "1", "2", "3", "4", "5" : {
+        ix = math.stoi(e)! - 1;
+        Prgs[ix][0] = !Prgs[ix][0];
+      }
+      "0": if (Prgs.all(\P -> return P[0];)) for (P = Prgs) P[0] = false;
+           else for (P = Prgs) P[0] = true;
+    }
+  }
+};
+
+/// \ -> ()
+run = \ -> {
+  run2([
+    [false, "MarketModels"],
+    [true, "Market"],
+    [true, "Stocks"],
+    [true, "Hconta"],
+    [true, "Kron"]
+  ]);
+};

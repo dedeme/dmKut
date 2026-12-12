@@ -1,0 +1,127 @@
+// Copyright 13-Apr-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "libgtk/gtkApplication";
+import "libgtk/wg";
+
+app = gtkApplication.new("kut.libgtk.box");
+
+app.run(\-> {
+  wg.setCss("""
+    .left-box {
+      min-width: 350px;
+    }
+    .button {
+      min-width: 150px;
+    }
+    .little-button {
+      min-width: 25px;
+      min-height: 25px;
+    }
+    .link {
+      text-decoration: none;
+    }
+    .red {
+      color: #800000;
+    }
+    """);
+
+  showText = \tx -> {
+    lb = wg.newLabel();
+    bt = wg.newButton();
+    win = wg.newWindow(app);
+    win
+      .size(100, 50)
+      .add(wg.newBoxv()
+        .css("red")
+        .add(lb
+          .text(tx))
+        .add(wg.newLabel()
+          .html("Text <b>very</b> long and with a little markup"))
+        .add(bt
+          .css("button")
+          .text("Close")
+          .on(wg.click, \ -> {
+              win.close();
+            })
+          )
+      )
+      .present()
+    ;
+    bt.focus();
+  };
+
+  mkBt = \tx -> {
+    return wg.newButton()
+      .css("little-button")
+      .text(tx)
+      .on(wg.click, \-> showText(tx);)
+    ;
+  };
+
+  wrongV = [false];
+  bt1V = [mkBt("A")];
+  bt2V = [mkBt("B")];
+  bx1 = wg.newBox().add(bt1V!);
+  bx2 = wg.newBox().add(bt2V!);
+
+  win = wg.newWindow(app);
+  win
+    .text("Box")
+    .size(400, 600)
+    .add(wg.newBox()
+      .add(wg.newBoxv()
+        .valign("middle")
+        .adds([bx1, bx2, mkBt("C")]))
+      .add(wg.newBoxv()
+        .add(wg.newLabel()
+          .halign("left")
+          .html("Click <i>change</i> to change.\n" +
+                "Click <i>close</i> to close.\n" +
+                "<a href='http:localhost' class='link'>host</a>"))
+        .add(wg.newLabel()
+          .halign("left")
+          .html("MENU\n" +
+            '<a href="op1" class="link">Op1</a> · ' +
+            '<a href="op2" class="link">Op2</a> · ' +
+            '<a href="op3" class="link">Op3</a>')
+          .on(wg.link, \uri -> {
+            showText(uri);
+          }))
+        .add(wg.newBox()
+          .add(wg.newBox()
+            .css("left-box"))
+          .add(wg.newBox()
+            .halign("right")
+            .add(wg.newButton()
+              .text("change")
+              .on(wg.click, \ -> {
+                  if (wrongV!) {
+                    bx1.remove(bt2V!);
+                    bx2.remove(bt1V!);
+                  } else {
+                    bx1.remove(bt1V!);
+                    bx2.remove(bt2V!);
+                  }
+                  bt1V! = mkBt("A");
+                  bt2V! = mkBt("B");
+                  if (wrongV!) {
+                    bx1.add(bt1V!);
+                    bx2.add(bt2V!);
+                  } else {
+                    bx1.add(bt2V!);
+                    bx2.add(bt1V!);
+                  }
+                  wrongV! = !wrongV!;
+                }))
+            .add(wg.newButton()
+              .text("close")
+              .on(wg.click, \ -> {
+                  win.close();
+                }))
+            .add(wg.newBox())))))
+    .present()
+  ;
+});
+
+app.close();

@@ -1,0 +1,307 @@
+// Copyright 09-Apr-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Functions using external programs.
+
+/// Execute a command, sending a request to the external program in a temporal
+/// file and reading the response en the same file.
+///   prg: Program to execute-
+///   rq : Request in a JSONizable value.
+///   RETURN: A 'result' with the response value in a JSONizable object. This
+///           value is the external program output processed with 'js.r'.
+/// \s, * -> [(*|s), b]
+fcmd = \prg, rq -> {
+  rsRs = ["ext.fcmd generic fail", false];
+  ftmp = file.tmp("", "libdm-ext.fcmd");
+  try {
+    ftmp.write(js.w(rq));
+    rs, ok = sys.cmd(prg, [ftmp]);
+    rsRs[0] = ok ? js.r(rs) : rs;
+    rsRs[1] = ok;
+  } catch (e) {
+    rsRs[0] = e;
+  }
+  ftmp.del();
+  return rsRs;
+};
+
+/// If 'isMozilla' is 'false', it calls "wget -q --no-cache -O - 'url'" and
+/// returns the text read.
+/// If 'isMozilla' is 'true', it calls:
+///   wget --user-agent Mozilla
+///     --load-cookies=/home/deme/.mozilla/firefox/bfrqeymk.default/cookies.sqlite
+///     -q --no-cache -O - url
+/// If the reading fails, it returns [error, false], otherwise returns
+/// [html, true].
+/// \s, b -> [s, b]
+wget = \url, isMozilla -> {
+  dOp = arr.find(
+    file.dir("/home/deme/.mozilla/firefox"),
+    \f -> return str.ends(f, ".default");
+  );
+  if (!dOp) return ["Cookies directory of Mozilla not found", false];
+  d = dOp!;
+
+  Moz = [
+    "--user-agent", "Mozilla",
+    "--load-cookies=/home/deme/" +
+      ".mozilla/firefox/" + d + "/cookies.sqlite"
+  ];
+  Base = ["-q", "--no-check-certificate", "--no-cache", "-O", "-", url];
+  Opts = isMozilla ? Moz + Base : Base;
+  return sys.cmd("wget", Opts);
+};
+
+/// Calls 'bash' with a script for 'node.js' to read a web page.
+/// If the reading fails, it returns [error, false], otherwise returns
+/// [html, true].
+///   url: Url to read.
+///   tm : Milliseconds to wait for reading.
+/// \s, i -> [s, b]
+puppeteer = \url, tm -> {/*
+  tmpName = file.tmp("/tmp", "libdm_ext_puppeteer");
+  cm = str.fmt("node -e \""+
+    "const puppeteer = require('puppeteer');"+
+    "(async () => {"+
+    "  try {"+
+    "    const browser = await puppeteer.launch();"+
+    "    const page = await browser.newPage();"+
+    "    page.setDefaultNavigationTimeout(%v);"+
+    "    await page.goto('%v',{waitUntil:'domcontentloaded'});"+
+    "    await page.cookies();" +
+    "    const ct = await page.content();"+
+    "    console.log(ct);"+
+    "    await browser.close();"+
+    "  } catch (e) {"+
+    "    console.error(e.toString());"+
+    "    process.exit(1);"+
+    "  }"+
+    "})();"+
+    "\"",
+    [tm, url]
+  );
+  file.write(tmpName, cm);
+  HtmlErr = sys.cmd("bash", [tmpName]);
+  file.del(tmpName);
+  return HtmlErr;*/
+
+  cm =  "const puppeteer = require('puppeteer');"+
+        "let done = false;" +
+        "(async () => {"+
+        "  try {"+
+        "    const browser = await puppeteer.launch({headless:'new'});"+
+        "    const page = await browser.newPage();"+
+        "    page.setDefaultNavigationTimeout(%v);"+
+        "    await page.goto('%v',{waitUntil:'networkidle0'});"+
+        "    await page.cookies();"+
+        "    const ct = await page.content();"+
+        "    console.log(ct);"+
+        "    await browser.close();"+
+        "    done = true;" +
+        "  } catch (e) {"+
+        "    console.error(e.toString());"+
+        "    process.exit(1);"+
+        "  }"+
+        "})();"
+  ;
+  cm2 = str.fmt(cm, [tm, url]);
+  return sys.cmd("node", ["-e", cm2]);
+};
+
+/// Calls a kut program to read a web page.
+/// If the reading fails, it returns [error, false], otherwise returns
+/// [html, true].
+///   url: Url to read.
+///   tm : Seconds to wait for full page load. A good value is 2.
+///        The time for wait until giving up is 30''.
+/// \s, i -> [s, b]
+wdriver = \url, tm -> {
+  Rs = sys.cmd2("wdriver", ["page", url, math.itos(tm)]);
+  if (Rs! != "") return [Rs!, true];
+  return ["Page " + url + " could not be read", false];
+};
+
+/// Returns the md5 sum of a file. It calls "md5sum 'f'".
+///   f: File to check.
+/// \s -> s
+md5 = \f -> {
+  r, ok = sys.cmd("md5sum", [f]);
+  if (ok) return r[:32];
+  sys.throw(r);
+};
+
+/// Returns the md5 sum of a string. It calls
+///     bash -c "echo -n " + js.ws('s') + " | md5sum"
+///   s: String to check.
+/// \s -> s
+md5Str = \s -> {
+  r, ok = sys.cmd("bash", ["-c", "echo -n " + js.ws(s) + " | md5sum"]);
+  if (ok) return r[:32];
+  sys.throw(r);
+};
+
+/// Returns the sha256 sum of a file. It calls "sha256sum 'f'".
+///   f: File to check.
+/// \s -> s
+sha256 = \f -> {
+  r, ok = sys.cmd("sha256sum", [f]);
+  if (ok) return r[:64];
+  sys.throw(r);
+};
+
+/// Returns the sha256 sum of a string. It calls
+///     bash -c "echo -n " + js.ws('s') + " | sha256sum"
+///   s: String to check.
+/// \s -> s
+sha256Str = \s -> {
+  r, ok = sys.cmd("bash", ["-c", "echo -n " + js.ws(s) + " | sha256sum"]);
+  if (ok) return r[:64];
+  sys.throw(r);
+};
+
+/// Converts 'Files' to 'pdf' format. It calls
+///     If 'isBook' is true:
+///     htmldoc --book --charset utf-8 --footer ... --size A4 -t pdf
+///             --outfile 'fpdf' ['Files']
+///     If 'isBook' is false:
+///     htmldoc --webpage --charset utf-8 --footer ... --size A4 -t pdf
+///             --outfile 'fpdf' ['Files']
+/// htmldoc documentation: https://www.msweet.org/htmldoc/htmldoc.html
+///   isBook: 'true' if a book shuld be generated.
+///   Files : Files in HTML to convert.
+///   fpdf  : Target file.
+/// \b, [s.], s -> <bytes>
+htmldoc = \isBook, Files, fpdf -> {
+  R = sys.cmd2(
+    "htmldoc",
+    [ isBook ? "--book" : "--webpage",
+      "--charset", "utf-8", "--footer", "...", "--size", "A4", "-t", "pdf",
+      "--outfile", fpdf
+    ] + Files
+  );
+  if (R[1] != "" & !str.trim(R[1]).starts("PAGES:")) sys.throw(R[1]);
+};
+
+/// Converts 'html' to 'pdf' format. It calls 'htmldoc'.
+///   isBook: 'true' if a book shuld be generated.
+///   html  : Text in HTML to convert.
+///   fpdf  : Target file.
+/// \b, s, s -> <bytes>
+htmldocStr = \isBook, html, fpdf -> {
+  tmp = file.tmp("", "kut_htmldoc");
+  tmp.write(html);
+  htmldoc(isBook, [tmp], fpdf);
+  tmp.del();
+};
+
+/// Returns list of running programs.
+/// The return is a list in which each element is a record (array) with the
+/// folowing fields:
+///   [PID, STAT, COMMAND]
+/// \ -> [[s.].]
+ps = \ -> {
+  rOp = sys.cmd("ps", ["-x"]);
+  if (!rOp) return [];
+  Ls = str.split(rOp!, "\n");
+  R = []; //[s.]
+  for (:str l0 = Ls[1:]) {
+    L = [];
+
+    l1 = l0.ltrim();
+    ix1 = l1.index(" ");
+    if (ix1 == -1) continue;
+    L.push(l1[:ix1]); // PID
+
+    l2 = str.ltrim(l1[ix1+1:]);
+    ix2 = l2.index(" ");
+    if (ix2 == -1) continue;
+    // TTY skyp
+
+    l3 = str.ltrim(l2[ix2+1:]);
+    ix3 = l3.index(" ");
+    if (ix3 == -1) continue;
+    L.push(l3[:ix3]); // STAT
+
+    l4 = str.ltrim(l3[ix3+1:]);
+    ix4 = l4.index(" ");
+    if (ix4 == -1) continue;
+    // TIME skyp
+
+    L.push(str.trim(l4[ix4+1:]));
+
+    R.push(L);
+  }
+
+  return R;
+};
+
+//ss -tulnp
+//users:(("postfix",pid=111,fd=6),("postfix",pid=112,fd=6))
+
+/// Returns filtered list of comunication ports got with:
+///   ss -tulnp
+/// Local host can be '192.168.1.5', '127.0.0.1' or '0.0.0.0'. The las one is
+/// used for Kut servers.
+/// Returns [[host, port, [[command, pid].]].]
+/// \ -> [[s,s,[[s, s].]].]
+ss = \ -> {
+  rOp = sys.cmd("ss", ["-tulnp"]);
+  if (!rOp) return [];
+  Ls = str.split(rOp!, "\n");
+  R = []; //[s.]
+  for (:str l0 = Ls[1:]) {
+    l1 = l0.ltrim();
+    ix1 = l1.index(" ");
+    if (ix1 == -1) continue;
+    // Skip Netid
+
+    l2 = str.ltrim(l1[ix1+1:]);
+    ix2 = l2.index(" ");
+    if (ix2 == -1) continue;
+    // Skip state
+
+    l3 = str.ltrim(l2[ix2+1:]);
+    ix3 = l3.index(" ");
+    if (ix3 == -1) continue;
+    // Skip Rec-Q
+
+    l4 = str.ltrim(l3[ix3+1:]);
+    ix4 = l4.index(" ");
+    if (ix4 == -1) continue;
+    // Skip Send-Q
+
+    l5 = str.ltrim(l4[ix4+1:]);
+    ix5 = l5.index(" ");
+    if (ix5 == -1) continue;
+    hostPort = l5[:ix5];
+
+    l6 = str.ltrim(l5[ix5+1:]);
+    ix6 = l6.index(" ");
+    if (ix6 == -1) continue;
+    // Skip Peer Adress:Port
+
+    procs = str.trim(l6[ix6+1:]);
+
+    :arr HostPort = str.split(hostPort, ":");
+    if (HostPort.size() != 2) continue;
+
+    pix1 = procs.index("users:((");
+    if (pix1 == -1) continue;
+    pix2 = procs.indexFrom("))", pix1);
+    if (pix1 == -1) continue;
+
+    Es = str.split(procs[pix1+8:pix2], "),(");
+    Fields = []; //[s.]
+    for (e = Es) {
+      :arr Ps = str.split(e, ",");
+      if (Ps.size() < 2) continue;
+      :arr Pps = str.split(Ps[1], "=");
+      if (Pps.size() != 2) continue;
+      Fields.push([js.r(Ps[0]), Pps[1]]);
+    }
+
+    R.push([HostPort[0], HostPort[1], Fields]);
+  }
+
+  return R;
+};

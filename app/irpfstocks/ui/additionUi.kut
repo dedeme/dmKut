@@ -1,0 +1,306 @@
+// Copyright 13-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Dialog to add - remove - modify transaction..
+
+import "libtrm/cc";
+import "libtrm/wg";
+import "libtrm/wln";
+import "libtrm/win";
+import "libtrm/ttxt";
+import "data/add";
+import "data/pgrs";
+import "data/coData";
+import "db/additionsTb";
+import "ui";
+import "db";
+import "i18n";
+
+II = i18n.tlt;
+IIf = i18n.fmt;
+
+lsep = wln.new(" | ");
+
+// Field identifiers
+// s
+fdate, fstocks, ftrans, facq, fprof, flosses, fcause :;
+
+// Field names.
+// {s.}
+Fnames = {
+  fdate: II("Date"),
+  fstocks: II("Stk."),
+  ftrans: II("Trans."),
+  facq: II("Acq."),
+  fprof: II("Prof."),
+  flosses: II("Losses"),
+  fcause: II("Cause")
+};
+
+// Checks date in format DD/MM and, if correct, returns one in format YYYYMMDD.
+// \s, s -> [s]
+checkDate = \year, date -> {
+  Ps = str.split(date, "/");
+  if (arr.size(Ps) != 2) return [];
+  dayOp = math.stoi(Ps[0]);
+  if (!dayOp | dayOp! < 1 | dayOp! > 31) return [];
+  monthOp = math.stoi(Ps[1]);
+  if (!monthOp | monthOp! < 1 | monthOp! > 12) return [];
+  return [time.newDate(dayOp!, monthOp!, math.stoi(year)!).toStr()];
+};
+
+/// Edits fake company.
+/// Returns: ([CompannData] | [[]] (when removing) | [] (when escape))
+///   year   : Working year.
+///   Dates  : Transaction dates. Necessary data to avoid duplicates.
+///   nick   : Nick to remove - modify. If its value is "", the edition is an
+///            addition.
+///   addData: Addition data. When is addition 'addData.date' is "".
+/// \s, [s.], <add> -> ()
+run = \year, Dates, :add addData -> {
+  w = 120;
+  nick = addData.nick;
+  date = addData.date;
+
+  Head = [
+    wg.row(w, "", "", [wg.title(cc.italic(
+      date == ""
+        ? II("Add Transaction")
+        : II("Modify / Remove Transaction")
+    ))])
+  ];
+
+  bar0 = wln.new(cc.wh + cc.wh + " (F2) " + II("Edit") + " ");
+  bar = bar0.alignChar(wln.left, w, cc.wh);
+  btRemove = date == ""
+    ? []
+    : [ wg.button(15, II("(r)emove"),
+                      II("Remove")),
+        wg.separator(2)
+      ]
+  ;
+  Buttons = [
+    wg.row(w, "", "", [[[]]]),
+    wg.row(w, "r", "", btRemove + [
+      wg.button(15, cc.wesc, II("Cancel")),
+      wg.separator(2),
+      wg.button(15, cc.wenter, II("Accept"))
+    ]),
+    wg.row(w, "", "", [[bar]])
+  ];
+
+  newAdd = add.new(
+    addData.date, addData.nick,
+    addData.stocks, addData.transmission, addData.acquisition,
+    addData.profits, addData.losses, addData.cause
+  );
+  cdtV = [db.update()[nick]];
+  pgrsV = [pgrs.noAction()];
+  editV = [""];
+  while () {
+    if (pgrs.isUpdate(pgrsV!)) {
+      cdtV! = db.update()[nick];
+      pgrsV! = pgrs.noAction();
+    }
+    :coData cdt = cdtV!;
+
+    // SUMMARY ---------------------------------------------
+
+    Fsummary = [
+        ui.fn1(II("Stk.")) + lsep +
+        ui.fn2(II("Trans.")) + lsep +
+        ui.fn2(II("Acq.")) + lsep +
+        ui.fn2(II("Prof.")) + lsep +
+        ui.fn2(II("Losses"))
+      ,
+      wln.new(
+        "------" + " | " +
+        "----------" + " | " +
+        "----------" + " | " +
+        "----------" + " | " +
+        "----------"
+      ),
+        ui.fnn1(cdt.stocks) + lsep +
+        ui.fnn2(cdt.transmission) + lsep +
+        ui.fnn2(cdt.acquisition) + lsep +
+        ui.fnn2(cdt.profits) + lsep +
+        ui.fnn2(cdt.losses)
+
+    ];
+
+    // ENTRIES ---------------------------------------------
+
+    dt0 = newAdd.date;
+    dt = dt0 == ""
+      ? ""
+      : time.toIso(time.fromStr(dt0)!)
+    ;
+    Records = [
+      wg.row(w, "", "", [wg.entry(10, "", Fnames[fdate], dt)]),
+      wg.row(w , "", "", [
+        wg.entry(8, "", Fnames[fstocks], math.itof(newAdd.stocks).toLocale(0)),
+        wg.separator(2),
+        wg.entry(12, "", Fnames[ftrans], math.toLocale(newAdd.transmission, 2)),
+        wg.separator(2),
+        wg.entry(12, "", Fnames[facq], math.toLocale(newAdd.acquisition, 2)),
+        wg.separator(2),
+        wg.entry(12, "", Fnames[fprof], math.toLocale(newAdd.profits, 2)),
+        wg.separator(2),
+        wg.entry(12, "", Fnames[flosses], math.toLocale(newAdd.losses, 2))
+      ]),
+      wg.row(w, "", "", [wg.entry(60, "", Fnames[fcause], newAdd.cause)])
+    ];
+
+    widget = wg.flat(Records + Buttons);
+
+    // WIN -------------------------------------------------
+
+    win.new(
+      ui.getHeader() + [
+        win.row("", "", Head),
+        win.hrule(" "),
+        win.row("", "", [wg.frame(wg.label(nick))]),
+        win.row("", "", [wg.frame(Fsummary)]),
+        win.hrule(" "),
+        win.row("", "", [wg.frame(widget)])
+      ]
+    ).print();
+
+    if (editV! == "") {
+      e = sys.readChar();
+      switch (e) {
+        cc.f2: editV! = fdate;
+        cc.esc: if (ui.confirm(II("Modifications done will be reverted"))) {
+          additionsTb.update(year, newAdd.date, addData);
+          return;
+        }
+        cc.enter: return;
+        II("(r)emove"): if (ui.confirm(II("Remove addition?"))) {
+          dt = newAdd.date;
+          newAdd.date = "";
+          additionsTb.update(year, dt, newAdd);
+          return;
+        }
+      }
+    } else switch (editV!) {
+      fdate: {
+        dt0 = newAdd.date;
+        dt = dt0 == "" ? "" : dt0[6:] + "/" + dt0[4:6];
+        code, value = ui.readField(Fnames[fdate], dt);
+        switch (code) {
+          cc.f8   : if (newAdd.date != "") editV! = fstocks;
+          cc.f2   : editV! = "";
+          cc.enter: {
+            dateOp = checkDate(year, value);
+            if (!dateOp) {
+              ui.alert(IIf(
+                  II("%0 Bad date.\nExpected (D)D/(M)M (e.g. 29/2)"), [value]
+              ));
+            } else {
+              date = dateOp!;
+              if (
+                date != addData.date &
+                arr.any(Dates, \d -> return d == date;)
+              ) {
+                ui.alert(IIf(
+                  II("Date %0 is duplicated"), [time.toIso(time.fromStr(date)!)]
+                ));
+              } else {
+                oldDate = newAdd.date;
+                newAdd.date = date;
+                additionsTb.update(year, oldDate, newAdd);
+                pgrsV! = pgrs.update();
+                editV! = fstocks;
+              }
+            }
+          }
+        }
+      }
+      fstocks: {
+        code, value = ui.readField(Fnames[fstocks], math.itos(newAdd.stocks));
+        switch (code) {
+          cc.f7   : editV! = fdate;
+          cc.f8   : editV! = ftrans;
+          cc.f2   : editV! = "";
+          cc.enter: {
+            stocksOp = math.stoi(value);
+            if (!stocksOp) {
+              ui.alert(IIf(II("'%0' is not a valid integer"), [value]));
+            } else {
+              oldDate = newAdd.date;
+              newAdd.stocks = stocksOp!;
+              additionsTb.update(year, oldDate, newAdd);
+              pgrsV! = pgrs.update();
+              editV! = ftrans;
+            }
+          }
+        }
+      }
+      ftrans, facq, fprof, flosses: {
+        code, value = ui.readField(Fnames[editV!],
+          math.ftos(switch(editV!) {
+            ftrans: newAdd.transmission;
+            facq: newAdd.acquisition;
+            fprof: newAdd.profits;
+            default: newAdd.losses;
+          })
+        );
+        switch (code) {
+          cc.f7  : editV! = switch (editV!){
+              ftrans: facq; facq: fprof; fprof: flosses; default: fcause;
+            };
+          cc.f8  : editV! = switch (editV!){
+              fstocks: facq; facq: ftrans; fprof: facq; default: fprof;
+            };
+          cc.f2   : editV! = "";
+          cc.enter: {
+            valOp = math.stof(value);
+            if (!valOp) {
+              ui.alert(IIf(II("'%0' is not a valid number"), [value]));
+            } else {
+              switch (editV!) {
+                ftrans: {
+                  newAdd.transmission = valOp!;
+                  editV! = facq;
+                }
+                facq: {
+                  newAdd.acquisition = valOp!;
+                  editV! = fprof;
+                }
+                fprof: {
+                  newAdd.profits = valOp!;
+                  editV! = flosses;
+                }
+                default: {
+                  newAdd.losses = valOp!;
+                  editV! = fcause;
+                }
+              }
+              additionsTb.update(year, newAdd.date, newAdd);
+              pgrsV! = pgrs.update();
+            }
+          }
+        }
+      }
+      fcause: {
+        code, value = ui.readField(Fnames[fcause], newAdd.cause);
+        switch (code) {
+          cc.f7   : editV! = flosses;
+          cc.f2   : editV! = "";
+          cc.enter: {
+            v = str.trim(value);
+            if (v == "") {
+              ui.alert(II("Blank value is not valid for cause"));
+            } else {
+              newAdd.cause = v;
+              additionsTb.update(year, newAdd.date, newAdd);
+              pgrsV! = pgrs.update();
+              editV! = "";
+            }
+          }
+        }
+      }
+      default: editV! = "";
+    }
+  }
+};

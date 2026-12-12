@@ -1,0 +1,56 @@
+// Copyright 05-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Partiton information.
+
+import "libdisk/part";
+
+/// Constructor.
+///   name     : Partition name (e.g.: sda1)
+///   size     : Partiton size (or "" if error != "").
+///   path     : Mount point (or [] if the partition is not mounted)
+///   isMounted: 'true' if the partition is mounted.
+///   error    : Reading error or "".
+/// \s,s,([s]|[]),s -> <partInfo>
+new : name, size, path, isMounted, error;
+
+// Constructor when there is an error.
+//    name     : Partition name (e.g.: sda1)
+//    error    : Reading error.
+// \s, s -> <partInfo>
+newError = \name, error -> return new(name, "", "", false, error);;
+
+/// Constructor from <part>.
+///   expected: Expected partition data.
+///   Actuals : Actual available partitions.
+///   isMain  : 'true' if 'expected' is in the main disk.
+/// \<part>, [<part>.], b -> <partInfo>
+fromPart = \:part expected, :arr Actuals, isMain -> {
+  ename = expected.name;
+  esize = expected.size;
+  actualPOp = Actuals.find(\:part ap -> return ap.name == ename;);
+  if (!actualPOp) {
+    return newError(ename, ename + " not found");
+  } else {
+    :part actualP = actualPOp!;
+    if (actualP.size != esize) {
+      err = ename + " wrong size.\n" +
+        "Expected " + esize + ". Found " + actualP.size + ".";
+      return newError(ename, err);
+    } else if (isMain & expected.pathOp != actualP.pathOp) {
+      err = ename + " wrong mount point.\n" +
+        "Expected " + expected.pathOp + ".\nFound " + actualP.pathOp + ".";
+      return newError(ename, err);
+    } else {
+      pathOp =actualP.pathOp;
+      if (!pathOp) return new (ename, esize, expected.pathOp!, false, "");
+      path = pathOp!;
+      if (path != expected.pathOp!) {
+        err = ename + " wrong mount point.\n" +
+          "Expected " + expected.pathOp! + ".\nFound " + path + ".";
+        return newError(ename, err);
+      }
+      return new(ename, esize, pathOp!, true, "");
+    }
+  }
+};

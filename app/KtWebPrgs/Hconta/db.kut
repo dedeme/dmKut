@@ -1,0 +1,66 @@
+// Copyright 25-Apr-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Database
+
+import "cts";
+
+/// Read all data base.
+/// 'data' is a JSON string.
+/// \ -> {timeStamp:s, year:s, Years:[s.], data:s}
+readData = \ -> {
+	:file dir = cts.dataPath;
+	if (!dir.exists()) {
+		dir.mkdir();
+		dt = time.now();
+		year = dt.fmt("%Y");
+    dir.cat(["control.tb"]).write(js.w(["", year]));
+		dir.cat([year + ".db"]).write(js.w([]));
+	}
+
+	A = js.r(dir.cat(["control.tb"]).read());
+	year0 = A[1];
+	Years = []; // [s.]
+	for (fname = dir.dir())
+		if (str.ends(fname, ".db")) Years.push(fname[0:-3]);
+	Years.sort(\y1, y2 -> return y1 < y2;);
+
+  year = Years.any(\y -> return y == year0;) ? year0 : Years.peek();
+
+	return {
+    timeStamp: A[0],
+    year,
+    Years,
+    data: dir.cat([year + ".db"]).read()
+  };
+};
+
+/// Writes all data base and returns a new timeStamp or "" if data is out of date.
+///   timeStamp: Update control.
+///   year: Edited year.
+///   data: JSON string with year annotations.
+/// \s, s, s -> s
+writeData = \timeStamp, year, data -> {
+  controlTb = file.cat(cts.dataPath, ["control.tb"]);
+  A = js.r(controlTb.read());
+  if (A[0] != timeStamp) return "";
+
+  newTimeStamp = cryp.genK(20);
+  controlTb.write(js.w([newTimeStamp, year]));
+  file.cat(cts.dataPath, [year + ".db"]).write(data);
+  return newTimeStamp;
+};
+
+/// Changes the current year.
+///   timeStamp: Update control.
+///   year: Edited year.
+/// \s, s -> s
+changeYear = \timeStamp, year -> {
+  controlTb = file.cat(cts.dataPath, ["control.tb"]);
+  A = js.r(controlTb.read());
+  if (A[0] != timeStamp) return "";
+
+  newTimeStamp = cryp.genK(20);
+  controlTb.write(js.w([newTimeStamp, year]));
+  return newTimeStamp;
+};

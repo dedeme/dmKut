@@ -1,0 +1,72 @@
+// Copyright 12-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Company data.
+
+import "data/coAnn";
+import "data/trans";
+
+/// Company states.
+/// i
+good, ok, bad =;
+
+/// Constructor.
+///   Trans       : Company transmissions.
+///   stocks      : Remanent stocks at end of year.
+///   transmission: Sum of sale cash.
+///   acquisition : Sum of buy cash.
+///   profits     : Sum of operations profits.
+///   losses      : Sum of operations losses.
+///   error       : Message of error or "".
+/// \[<trans>.],i,f,f,f,f,s -> <coData>
+new : Trans, stocks, transmission, acquisition, profits, losses, error;
+
+/// Constructor for data of fake company.
+/// Its Trans value is an empty array.
+///   stocks      : Remanent stocks at end of year.
+///   transmission: Sum of sale cash.
+///   acquisition : Sum of buy cash.
+///   profits     : Sum of operations profits.
+///   losses      : Sum of operations losses.
+///   error       : Message of error.
+/// \i,f,f,f,f,s -> <coData>
+newFake = \stocks, transmission, acquisition, profits, losses, error ->
+  return new([], stocks, transmission, acquisition, profits, losses, error);;
+
+/// \[*.] -> <coData>
+fromJs = \A -> return [
+    arr.map(A[Trans], trans.fromJs),
+    math.ftoi(A[stocks]),
+    A[transmission],
+    A[acquisition],
+    A[profits],
+    A[losses],
+    A[error]
+  ];;
+
+/// Returns state of company.
+/// \<coData> -> i
+state = \cod -> return cod[error] != ""
+  ? bad
+  : arr.any(cod[Trans], \:trans t -> return
+        t.isAddition |
+        arr.any(t.Anns, \:coAnn a -> return a.isCorrection;)
+      ;)
+    ? ok
+    : good
+;;
+
+/// Returns nicks of 'data'. They are sorted.
+/// \{<coData>.} -> [s.]
+nicks = \:dic Data -> {
+  :arr Nicks = Data.keys();
+  Nicks.sort(\n1, n2 -> return n1 < n2;);
+  return Nicks;
+};
+
+/// Returns list with summary of companies, in the de same order that its
+/// nicks.
+/// The list is '[[nick, nickData].]'.
+/// \{<coData>.}, [s.] -> [[s, <coData>].]
+summary = \:dic Data, :arr Nicks ->
+  return Nicks.map(\n -> return [n, Data[n]];);;

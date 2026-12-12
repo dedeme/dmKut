@@ -1,0 +1,22 @@
+// Copyright 12-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Annotation errors table.
+
+import "cts";
+import "data/aerror";
+
+// \s -> s
+fpath = \year -> return file.cat(cts.dataPath, [year, "aerrors.tb"]);;
+
+/// Initializes table.
+/// \s -> ()
+init = \year -> if (!file.exists(fpath(year))) write(year, []);;
+
+/// Reads table.
+/// \s -> [<aerror>.]
+read = \year -> return js.r(file.read(fpath(year)));;
+
+/// Writes table.
+/// \s, [<aerror>.] -> ()
+write = \year, tb -> file.write(fpath(year), js.w(tb));;

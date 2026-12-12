@@ -1,0 +1,40 @@
+// Copyright 08-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Global functions.
+
+/// Calls geckodriver.
+/// Returns three fields:
+///   url -> Url read. If an general error happends its value is "" and the
+///          error is in 'result'.
+///   result -> Result of request [data or error, ok].
+/// Parameters:
+///   source: Request source.
+///   get   : One of 'page' or 'result'.
+///   data  : JSONizable extra data.
+/// \s, s, * -> [ s,[({*.}|s), b] ]
+gd = \source, get, data -> {
+  rp1, ok1 = sys.cmd("Market", ["test2", b64.encode(js.w({
+      module: "geckoTests",
+      source,
+      get: "url",
+      data
+    }))]);
+  if (!ok1) return ["", [rp1, false]];
+  Url = js.r(rp1);
+  if (dic.hasKey(Url, "error")) return ["", [Url\error, false]];
+  url = Url\value;
+
+  rp2, ok2 = sys.cmd("Market", ["test2", b64.encode(js.w({
+      module: "geckoTests",
+      source,
+      get,
+      data
+    }))]);
+  if (!ok2) return [url, [rp2, false]];
+
+  Result = js.r(rp2);
+  if (dic.hasKey(Result, "error")) return [url, [Result\error, false]];
+
+  return [url, [Result\value, true]];
+};

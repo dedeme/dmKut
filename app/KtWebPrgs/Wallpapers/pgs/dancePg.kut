@@ -1,0 +1,40 @@
+// Copyright 01-May-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Dance page
+
+import "libKtWeb/rp";
+import "cts";
+import "data/pict";
+import "data/eqCf";
+import "db";
+import "db/danceSongsTb";
+import "db/selsTb";
+import "db/eqCfTb";
+import "picturesPg";
+
+/// \{*.} -> s
+process = \Rq -> {
+  rq = Rq\rq;
+  switch (rq) {
+    "idata": {
+      songGroup, ssong, isShort : Rq;
+
+      GroupPict = picturesPg.getPicture();
+      danceSongsTb.incrementPlays(songGroup, ssong, isShort);
+      duration = isShort
+        ? math.itof(selsTb.getShortDanceTime()) * 60000.0
+        : math.itof(selsTb.getLongDanceTime()) * 60000.0
+      ;
+      :eqCf ecf = eqCfTb.read();
+      return rp.mk({
+        dbKey: db.readKey(),
+        group: GroupPict\group,
+        picture: GroupPict\picture,
+        duration,
+        Gains: ecf.isSpeakers ? ecf.Speakers : ecf.Headphones
+      });
+    }
+    default: sys.throw("Value of rq (" + rq + ") is not valid");
+  }
+};

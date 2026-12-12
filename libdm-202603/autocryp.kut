@@ -1,0 +1,78 @@
+// Copyright 19-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Autocode and autodecode cryptographics functions.
+
+/// Autodecode text in 'path' following the next process:
+///   * Reads 'code' from path.
+///   * Decodes 'code' in 'plain'.
+///   * Encode 'plain' with 'encode(path, key, plain)'.
+///   * Returns 'plain'.
+/// Returns ['plain'] if the operation successes or [] otherwise.
+///   path: File path where saving encoded text.
+///   key : Key to encode.
+/// \s, s -> ([s]|[])
+decode = \path, key -> {
+  try {
+    code = file.read(path);
+
+    plain = cryp.decode(key, code);
+    left, right = [plain[:250], plain[250:]];
+
+    plain2 = cryp.decode(left[:125], right);
+    if (left[125:] != plain2[:125] | plain2 == "") return [];
+
+    tx = plain2[125:];
+    encode(path, key, tx);
+    return [tx];
+  } catch (e) {
+    return [];
+  }
+};
+
+/// Autoencode text in 'path' and returns 'tx' encoded.
+/// NOTE - 'key' and 'tx' are updated.
+///   path: File path where saving encoded text.
+///   key : Key to encode.
+///   tx  : Text to encode.
+/// \s, s, s -> s
+encode = \path, key, tx -> {
+  left = cryp.genK(250);
+  right = cryp.encode(left[:125], left[125:] + tx);
+
+  mix = left + right;
+  str.erase(right);
+  code = cryp.encode(key, mix);
+  str.erase(left);
+  str.erase(mix);
+
+  file.write(path, code);
+  return code;
+};
+
+/// Encode text in 'path', securing that key is the same previously used.
+/// Returns 'true' if the change successes. Otherwise returns 'false'.
+///   path: File path where saving encoded text.
+///   key : Key to encode.
+///   tx  : Text to encode.
+/// \s, s, s -> b
+secureEncode = \path, key, tx -> {
+  if (!decode(path, key)) return false;
+  encode(path, key, tx);
+  return true;
+};
+
+/// \s, i -> s
+xgenK = \key, len -> {
+  k = cryp.genK(len);
+  return k + cryp.encode(key, k);
+};
+
+/// \s, s -> s
+xencode = \key, tx -> return key[:1000] + cryp.encode(key, tx);;
+
+/// \s, s -> s
+xdecode = \key, tx -> {
+  k = tx[:1000];
+  return cryp.decode(k + cryp.encode(key, k), tx[1000:]);
+};

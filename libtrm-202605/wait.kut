@@ -1,0 +1,49 @@
+// Copyright 05-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Widget to wait for.
+
+Sprits = [
+  "[*     ]",
+  "[ *    ]",
+  "[  *   ]",
+  "[   *  ]",
+  "[    * ]",
+  "[     *]",
+  "        "
+];
+
+/// Shows a movil '*'.
+/// 'wait' advances to the next console row and uses it to show the asterisk.
+/// After 'fn' is run, the asterisk is deleted and the cursor is place at
+/// the beginnng of line.
+/// \ \->() -> ()
+run = \fn -> {
+  liveV = [true];
+  thread.run(\ -> {
+    fn();
+    liveV! = false;
+  });
+  iV = [0];
+  upV = [true];
+  while () {
+    sys.print("\u000d");
+    if (!liveV!) break;
+    sys.print(Sprits[iV!]);
+    if (upV!) {
+      iV! += 1;
+      if (iV! == 6) {
+        iV! = 4;
+        upV! = false;
+      }
+    } else {
+      iV! -= 1;
+      if (iV! == -1) {
+        iV! = 1;
+        upV! = true;
+      }
+    }
+    sys.sleep(-500);
+  }
+  sys.print("\u000d" + Sprits[6]);
+};

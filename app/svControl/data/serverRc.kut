@@ -1,0 +1,40 @@
+// Copyright 28-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Server record.
+
+import "i18n";
+
+II = i18n.tlt;
+
+/// Constructor.
+///   id     : Unique identifier.
+///   port   : Comunications port used by server. If there is no port its
+///            value must be '0000'
+///   command: Command to start server.
+/// \s,s,s -> <serverRc>
+new : id, port, command;
+
+/// Constructor that returns a checked port.
+/// Used for record inserted by users.
+/// Returns [serverRc, error].
+///   svId     : Unique identifier.
+///   svPort   : Comunications port used by server. It is a string with 4
+///              digits. If there is no port its value must be '0000'
+///   svCommand: Command to start server.
+/// \[<serverRc>.],s, s, s -> [<serverRc>, s]
+newChecked = \:str svId, :str svPort, :str svCommand -> {
+  svI = svId.trim();
+  svP = svPort.trim();
+  svC = svCommand.trim();
+  if (svI == "") return [[], II("Server identifier is missing")];
+  if (svP == "") return [[], II("Server port is missing")];
+  if (svC == "") return [[], II("Server command is missing")];
+
+  if (!math.isDigits(svP) | str.len(svP) != 4)
+    return [[], i18n.fmt(
+      II("Server port must be 4 digits, but it is '%0'"), [svPort]
+    )];
+
+  return [new(svI, svP, str.replace(svC, "[  ]+", " ")), ""];
+};

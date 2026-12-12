@@ -1,0 +1,67 @@
+// Copyright 29-Apr-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Directories testing.
+
+import "libdm/log";
+import "cts";
+import "poolDb";
+
+/// Testing pool files.
+/// \ -> {files:i, outdatedDirs:i, outdatedFiles:i}
+run = \ -> {
+  R = {files: 0, outdatedDirs: 0, outdatedFiles: 0};
+
+	:file pool = cts.MrBackupTargets[0];
+	for (dir = pool.dir()) {
+		pdirOp = poolDb.readPathTxt(pool, dir);
+		if (!pdirOp) continue;
+    pdir = pdirOp!;
+
+    Tgzs = arr.filter(
+      pool.cat([dir]).dir(),
+      \f -> return str.ends(f, ".tgz");
+    );
+
+    name = !Tgzs
+      ? ""
+      : Tgzs.reduce(Tgzs[0], \r, e -> return e > r ? e : r;)
+    ;
+    lastTime = name != ""
+      ? pool.cat([dir, name]).tm()
+      : 0
+    ;
+
+		all, outdated : findOutdated(pdir, lastTime);
+		R\files += all;
+		if (outdated > 0) {
+			log.error(str.fmt(
+				"El directorio (%v) esta obsoleto.", [dir]
+			));
+			R\outdatedDirs += 1;
+			R\outdatedFiles += outdated;
+		}
+	}
+
+  return R;
+};
+
+// \s, i -> {i, i} :: {all, outdated}
+findOutdated = \:file dir, tm -> {
+  R = {all: 0, outdated: 0};
+
+	for (fname = dir.dir()) {
+		p = file.cat(dir, [fname]);
+		if (p.isDirectory()) {
+      all, outdated : findOutdated(p, tm);
+			R\all += all;
+			R\outdated += outdated;
+			continue;
+		}
+		if (p.isRegular()) {
+			R\all += 1;
+			if (p.tm() > tm) R\outdated += 1;
+		}
+	}
+	return R;
+};

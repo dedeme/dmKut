@@ -1,0 +1,62 @@
+// Copyright 12-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// IRPF stocks management.
+
+import "libtrm/wg";
+import "libtrm/cc";
+import "libtrm/win";
+import "data/pgrs";
+import "ui/mainUi";
+import "db";
+import "i18n";
+
+II = i18n.tlt;
+
+{
+  sys.setLocale(i18n.getLang() == "es" ? "es_ES.utf8" : "en_US.utf8");
+  sys.print(cc.wcur3);
+  yearV = [math.itos(time.now().year() - 1)];
+
+  pgrsV = [pgrs.noAction()];
+  while () {
+    :pgrs prs = pgrsV!;
+    if (prs.isUpdate()) {
+      iV = [-1];
+      :arr Years = db.years();
+      Years.sort(\y1, y2 -> return y1 > y2;);
+      win.new([
+        win.row("c", "", [wg.title(cc.italic(II("IRPF Stocks")))]),
+        win.hrule(" "),
+        win.row("c", "", [wg.label(II("Change Year"))]),
+        win.row("c", "", [wg.frame(wg.menu(
+            Years.map(\y -> {
+              iV! += 1;
+              return [math.itos(iV!), Years[iV!]];
+            }) +
+              [ ["", "-"],
+                [cc.wesc, II("Cancel")]
+              ]
+          ))])
+      ]).print();
+
+      e = sys.readChar();
+
+      switch (e) {
+        cc.esc: pgrsV! = pgrs.noAction();
+        default: {
+          for (i = 0 : Years.size()) if (e == math.itos(i)) {
+            yearV! = Years[i];
+            pgrsV! = pgrs.noAction();
+          }
+        }
+      }
+    } else {
+      :pgrs prs = mainUi.run(yearV!);
+      if (prs.isFinish()) break;
+      pgrsV! = prs;
+    }
+  }
+  sys.print(cc.wcur0);
+  sys.print(cc.wclear);
+}

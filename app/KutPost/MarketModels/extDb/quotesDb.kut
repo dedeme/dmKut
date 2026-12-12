@@ -1,0 +1,21 @@
+// Copyright 04-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Quotes reader.
+
+import "libmkt/quotes";
+import "libmkt/cquotes";
+import "cts";
+import "cosTb";
+
+/// \ -> <quotes>
+read = \ -> {
+  Cos = cosTb.read();
+  return quotes.read(cts.quotesPath, Cos);
+};
+
+/// \ -> <cquotes>
+readC = \ -> {
+  Cos = cosTb.read();
+  return cquotes.new(cts.quotesPath, Cos);
+};

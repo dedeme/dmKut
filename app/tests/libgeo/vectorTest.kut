@@ -1,0 +1,29 @@
+// Copyright 21-Sep-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// 'geo/vector' tests.
+
+import "geo/vector";
+
+/// \ -> ()
+run = \-> {
+  {
+    v = vector.new([3.0, 2.0, 1.0, 5.0]);
+    sys.test(vector.newPolar(v.vpolar()), v);
+    sys.test(
+      vector.newPolar([5.0, math.pi() / 6.0]),
+      vector.new([5.0 * math.sqrt(3.0) / 2.0, 2.5])
+    );
+  }
+  for (n = 0:20) {
+    Vs = arr.new(0.0, 4);
+    for (i = 0:4) {
+      val = math.rnd() * math.itof(math.rndi(20) - 10);
+      Vs[i] = val > -1.0 & val < 1.0 ? 1.0 : val;
+    }
+    v = vector.new(Vs);
+    sys.test(vector.newPolar(v.vpolar()), v);
+  }
+};
+
+

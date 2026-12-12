@@ -1,0 +1,14 @@
+// Copyright 04-Jan-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Annotation data.
+
+import "opr";
+
+/// Returns one of 'opr' values.
+/// \[*.] -> s
+type = \Ann -> return Ann[2];;
+
+/// Returns the code of one fixed operation.
+/// \[*.] -> s
+fixedCode = \Ann -> return str.split(Ann[3], "|")[0];;

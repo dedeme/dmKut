@@ -1,0 +1,27 @@
+// Copyright 28-Mar-2022 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Investor profits reader from KtMarket.
+
+import "data/acc/diary";
+
+:file dir = "/dm/KtWeb/dmcgi/Market/acc";
+
+/// Reads profits of an investor.
+/// If there are no data from the current year, it returns [].
+/// \i, i -> <Diary>
+read = \year -> {
+  yV = [math.itos(year) + ".tb"];
+  pathV = [dir.cat(["diaries", yV!])];
+
+  if (!file.exists(pathV!)) {
+    yV! = math.itos(year - 1) + ".tb";
+    path2 = dir.cat(["diaries", yV!]);
+
+    if (!path2.exists())
+      sys.throw("Paths not found:\n" + pathV! + "\n" + path2);
+    pathV! = path2;
+  }
+
+  return diary.fromJs(file.read(pathV!));
+};

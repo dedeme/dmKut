@@ -1,0 +1,96 @@
+// Copyright 23-Apr-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "libgtk/gtkApplication";
+import "libgtk/wg";
+import "libgtk/dialogs";
+
+dialogs.setTexts("Aceptar", "Cancelar");
+app = gtkApplication.new("kut.libgtk.comboSpinner");
+
+app.run(\-> {
+  wdTop = wg
+    .newWindow(app)
+    .text("Parent")
+    .size(400, 350)
+  ;
+  over = wg.newOverlay();
+
+  lb = wg.newLabel();
+
+  btA = wg.newButton()
+    .css("button-width")
+    .text("Show Alert")
+    .halign("center")
+    .on(
+      wg.click,
+      \ -> {
+        dialogs.alert(over, "Un mensaje <b>de</b> alerta.", \->
+          lb.text("Alert accepted");
+        );
+      }
+    )
+  ;
+
+  btC = wg.newButton()
+    .css("button-width")
+    .text("Show Confirm")
+    .halign("center")
+    .on(
+      wg.click,
+      \ -> {
+        dialogs.confirm(over, "Esto pasó.\n¿Continuar?", \op -> {
+          if (op) lb.text("Comfirm seleccionó aceptar");
+          else lb.text("Comfirm seleccionó cancelar");
+        });
+      }
+    )
+  ;
+
+  btI = wg.newButton()
+    .css("button-width")
+    .text("Show Input")
+    .halign("center")
+    .on(
+      wg.click,
+      \ -> {
+        dialogs.input(
+          over,
+          """
+          Usted pude escribir <b>algo</b> dentro de lo que podría
+          considerarse un
+          adecuado contexto.
+          """
+          , \txOp -> {
+          if (!txOp) lb.text("Inform seleccionó cancelar");
+          else {
+            tx = txOp!;
+            if (tx == "") lb.text("Se introdujo un texto vacío");
+            else lb.text("Se introdujo el texto '" + tx + "'");
+          }
+        });
+      }
+    )
+  ;
+
+  btClose = wg.newButton()
+    .css("button-width")
+    .text("Close")
+    .halign("center")
+    .on(
+      wg.click,
+      \ -> wdTop.close();
+    )
+  ;
+
+  wdTop
+    .add(over
+      .set(wg.newBoxv()
+        .adds([btA, btC, btI, lb, btClose])))
+    .present()
+  ;
+  wdTop.focusVisible(true);
+});
+
+app.close();
+

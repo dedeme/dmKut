@@ -1,0 +1,22 @@
+// Copyright 05-Mar-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// <fromClient> table.
+
+import "cts";
+import "data/fromClient";
+import "db";
+
+fpath = file.cat(cts.dataPath, ["fromClient.tb"]);
+
+/// Initializes table.
+/// \ -> ()
+init = \ -> if (!fpath.exists()) write(fromClient.newDefault());;
+
+/// Reads table.
+/// \ -> <fromClient>
+read = \ -> return js.r(fpath.read());;
+
+/// Writes table.
+/// \<fromClient> -> ()
+write = \o -> fpath.write(js.w(o));;

@@ -1,0 +1,21 @@
+// Copyright 04-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Ranks of one period.
+
+import "rk";
+
+/// Constructor.
+///   period: One of 'cts.periods' ("daily", "weekly", "monthly").
+///   Ranks : Unsorted array of ranks.
+/// \s, [<rk>.] -> <rkRow>
+new : period, Ranks;
+
+/// \s -> <rk>
+fromJs = \j -> {
+  A = js.ra(j);
+  return [
+    js.r(A[period]),
+    arr.map(js.ra(A[Ranks]), rk.fromJs)
+  ];
+};

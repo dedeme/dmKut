@@ -1,0 +1,10 @@
+// Copyright 14-Dec-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// <shop> data.
+
+/// Constructor.
+///   id  : Shop identifier (4 characters)
+///   name: Complete name of shop.
+/// \s,s -> <shop>
+new : id, name;

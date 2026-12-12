@@ -1,0 +1,35 @@
+// Copyright 11-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Additions table.
+
+import "cts";
+import "data/add";
+
+// \s -> s
+fpath = \year -> return file.cat(cts.dataPath, [year, "additions.tb"]);;
+
+/// Initializes table.
+/// \s -> ()
+init = \year -> if (!file.exists(fpath(year))) write(year, []);;
+
+/// Reads table.
+/// \s -> [<add>.]
+read = \year -> return arr.map(js.r(file.read(fpath(year))), add.fromJs);;
+
+/// Writes table.
+/// \s, [<add>.] -> ()
+write = \year, tb -> file.write(fpath(year), js.w(tb));;
+
+/// Updates table.
+///   year    : year of data.
+///   date    : Date to delete or "" if it is an addition.
+///   addAnn  : New addition. If it 'ann.date == ""', nothing will be added.
+/// \s, s, [<add>] -> ()
+update = \year, date, :add addAnn -> {
+  if (date == "" & addAnn.date == "") return;
+  :arr Tb = read(year);
+  if (date != "") Tb.filterIn(\:add a -> return a.date != date;);
+  if (addAnn.date != "") Tb.push(addAnn);
+  write(year, Tb);
+};

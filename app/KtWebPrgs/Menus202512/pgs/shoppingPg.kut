@@ -1,0 +1,56 @@
+// Copyright 14-Dec-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Shops page
+
+import "libKtWeb/rp";
+import "db/shopsTb";
+import "db/mealsTb";
+import "db/ddaysTb";
+import "db/stockTb";
+import "db";
+
+/// \{*.} -> s
+process = \Rq -> {
+  switch (Rq\rq) {
+    "idata": {
+      return rp.mk({
+        dbKey: db.readKey(),
+        Shops: shopsTb.read(),
+        DDays: ddaysTb.read()[-14:],
+        Meals: mealsTb.read(),
+        Stock: stockTb.read()
+      });
+    }
+    "add": {
+      dbKey = db.checkKey(Rq\dbKey);
+      if (dbKey == "") return rp.mkOutdated();
+
+      , mealId : Rq;
+      :arr Stock = stockTb.read();
+      if (!Stock.any(\m -> return m == mealId;)) Stock.push(mealId);
+      stockTb.write(Stock);
+
+      return rp.mk({ dbKey });
+    }
+    "remove": {
+      dbKey = db.checkKey(Rq\dbKey);
+      if (dbKey == "") return rp.mkOutdated();
+
+      mealId = Rq\mealId;
+      :arr Stock = stockTb.read();
+      stockTb.write(Stock.filterIn(\m -> return m != mealId;));
+
+      return rp.mk({ dbKey });
+    }
+    "removeAll" : {
+      dbKey = db.checkKey(Rq\dbKey);
+      if (dbKey == "") return rp.mkOutdated();
+
+      stockTb.write([]);
+
+      return rp.mk({ dbKey });
+    }
+    default: sys.throw("Value of rq (" + Rq\rq + ") is not valid");
+  }
+};

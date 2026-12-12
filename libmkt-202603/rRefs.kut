@@ -1,0 +1,30 @@
+// Copyright 07-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Real references data.
+
+/// Constructor.
+///
+/// A 'start point' is the index in closes of the date when a change
+/// of position 'sold-bougth' happens.
+///
+/// The first change of postion registered must be, at maximun,
+/// 'cts.realReferenceDateIx' days before the last closes date.
+///
+/// The first calculus of a rRefs is made with the values 'index = -1',
+/// 'rref = -1' and 'Data = []'.
+///
+/// After calculating new real references from an array of closes:
+///   - If a new 'start point' of calculus is found, a 'start point', its
+///     references values and data to make calculus are saved in 'dateIx',
+///     'rref' and 'Data'.
+///   - In case of not finding a new 'start point', values of index, reference
+///     and date do not change, but if they are '-1', -1, and '[]'. In such case
+///     its values are set to valid values.
+///
+///   Refs   : Real references.
+///   dateIx : Index of closes corresponding to the 'rref' date.
+///   rrefs  : Real reference value corresponding to the close.
+///   Data   : Data to make calculus. Usually it is [].
+/// \[f.], i, f, [f.] -> <rRefs>
+new : Refs, dateIx, rref, Data;

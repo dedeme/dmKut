@@ -1,0 +1,45 @@
+// Copyright 06-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// 'ttxt' test
+
+import "libtrm/cc";
+import "libtrm/wg";
+import "libtrm/ttxt";
+
+/// \ -> ()
+run = \ -> {
+  tlines = 16;
+  Tx = arr.fromIter(iter.map([0:500], \i -> return str.fmt(
+    "%va) Texto corto\n%vb) Texto largo, largo, largo, largo, largo, largo",
+    [i, i]
+  );));
+  ttx = ttxt.new(20, tlines, Tx.join("\n"));
+  while () {
+    sys.println(wg.win([
+      wg.row("", "", [ttxt.new(wg.getWidth(), 0, """
+        Usar:
+        Flechas.
+        Inicio - fin.
+        RePg - avPg
+        Escape para terminar."""
+      ).toField()]),
+      wg.hrule(""),
+      wg.row("", "", [ttx.toField()])
+    ]));
+
+    e = sys.readChar();
+    switch (e) {
+      cc.up: ttx.move(-1);
+      cc.down: ttx.move(1);
+      cc.left: ttx.move(-tlines / 2);
+      cc.right: ttx.move(tlines / 2);
+      cc.pgup: ttx.movePg(-1);
+      cc.pgdn: ttx.movePg(1);
+      cc.home: ttx.go(0);
+      cc.end: ttx.go(ttx.nlines() - 1);
+      cc.esc: break;
+    }
+  }
+};
+

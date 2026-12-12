@@ -1,0 +1,60 @@
+// Copyright 07-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Approximations (2) model.
+
+import "libmkt/plmkt";
+import "../model";
+
+/// Returns a new 'appr2' model.
+/// \ -> <model>
+new = \ -> return model.new(
+    "APRX2",
+    "Aproximaciones sucesivas (2)",
+    ["Inicio", "Aprox."],
+    [model.percParam, model.percParam]
+  );;
+
+/// Returns a new [isSold, reference, closes array] of one company,
+/// where:
+/// state -> is true if the company is not in stock.
+/// reference -> is the new company reference.
+/// closes -> Closes used for calculating references.
+///   Ref   : Reference data of previous calculus
+///           ([isSold, reference, closes array]).
+///           'reference' is equals -1 when it is not fixed the initial one.
+///   cl    : Current close.
+///   Params: Model parameters.
+/// \ [b, f, [f.]], f, [f.] -> [b, f, [f.]]
+ref = \Ref, cl, Params -> {
+  start = Params[0];
+  upStart = 1.0 + start;
+  downStart = 1.0 - start;
+  incr = Params[1];
+
+  isSold = Ref[0];
+  rf = Ref[1];
+  if (rf < 0.0) return [false, cl * downStart, []];
+
+  if (isSold) {
+    if (cl > rf) {
+      return [false, cl * downStart, []];
+    } else {
+      r1 = rf - (rf - cl) * incr;
+      r2 = cl * upStart;
+      return [true, r1 < r2 ? r1 : r2, []];
+    }
+  } else {
+    if (cl < rf) {
+      return [true, cl * upStart, []];
+    } else {
+      r1 = rf + (cl - rf) * incr;
+      r2 = cl * downStart;
+      return [false, r1 > r2 ? r1 : r2, []];
+    }
+  }
+};
+
+/// \<cquotes>, [f.] -> [[f.].]
+refs = \cqts, Params ->
+  return plmkt.exec("libmkt_appr2_refs", [cqts, Params]);;

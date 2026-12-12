@@ -1,0 +1,32 @@
+// Copyright 03-Mar-2022 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Home page.
+
+import "libdm/log";
+import "libKtWeb/rp";
+import "ex/MMarket/result";
+import "ex/market/investorTb";
+import "cts";
+
+/// \{*.} -> s
+process = \Rq -> {
+  switch (Rq\rq) {
+    "idata": {
+      imd, Ips = investorTb.read();
+      return rp.mk({
+        invRs: result.investor(imd, Ips),
+        mdRs: result.model(imd),
+        bestRs: result.best()
+      });
+    }
+    "getLog": return rp.mkJs({
+        Log: log.readJs()
+      });
+    "resetLog": {
+        log.reset();
+        return rp.mkEmpty();
+      }
+    default: sys.throw("Value of rq (" + Rq\rq + ") is not valid");
+  }
+};

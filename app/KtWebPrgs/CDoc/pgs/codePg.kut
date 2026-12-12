@@ -1,0 +1,40 @@
+// Copyright 07-Sep-2023 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Module page.
+
+import "libKtWeb/rp";
+import "data/doc";
+import "data/dpath";
+import "db";
+import "db/pathsTb";
+
+/// Process request.
+/// \{*.} -> s
+process = \Rq -> {
+  switch (Rq\rq) {
+    "code": {
+      module, path, isHeader : Rq;
+
+      codeOp = []; // [s]|[]
+      dpathOp = arr.find(
+        pathsTb.read(), \:dpath p -> return p.id == module;
+      );
+      if (!!dpathOp) {
+        :dpath pt = dpathOp!;
+        :file fpath = isHeader
+          ? file.cat(pt.spath, ["include", path + ".h"])
+          : file.cat(pt.spath, ["src", path + ".c"])
+        ;
+        if (fpath.exists()) arr.push(codeOp, fpath.read());
+      }
+
+      return rp.mk({
+        codeOp
+      });
+    }
+    default: sys.throw("Value of rq (" + Rq\rq + ") is not valid");
+  }
+};
+
+

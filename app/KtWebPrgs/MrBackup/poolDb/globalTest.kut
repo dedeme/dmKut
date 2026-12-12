@@ -1,0 +1,103 @@
+// Copyright 29-Apr-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Global test.
+
+import "data/testRs";
+import "cts";
+import "poolDb";
+
+/// Return is {dirName: testResult}
+/// \ -> {<testRs>.}
+run = \ -> {
+	Rs = {}; // {<testRs>.} :: {dirName: testResult}
+	:file poolBase = cts.MrBackupTargets[0];
+  DirNames = []; // [s.]
+	for (dirName = poolBase.dir()) {
+		t = testRs.newDefault();
+    DirNames.push(dirName);
+		dir = poolBase.cat([dirName]);
+		if (!dir.isDirectory()) continue;
+
+		ftxt = dir.cat(["path.txt"]);
+		if (ftxt.isRegular()) {
+			t.withPathTxt = true;
+			tx = ftxt.read();
+			t.dpath = js.r(tx);
+			if (tx != "" & file.isDirectory(t.dpath)) t.pathOk = true;
+		}
+
+		fbig = dir.cat(["big"]);
+		if (fbig.exists()) t.isBig = true;
+
+		if (arr.size(dir.dir()) > 1) t.withBackups = true;
+
+		Rs.put(dirName, t);
+	}
+
+	for (i, :file pool = cts.MrBackupTargets) {
+		if (i == 0)	continue;
+
+		LdirNames = []; // [s.]
+		for (dirName = pool.dir()) {
+			LdirNames.push(dirName);
+
+			isMissingV = [true];
+			for (n = DirNames) {
+				if (n == dirName) {
+					isMissingV! = false;
+					break;
+				}
+			}
+			if (isMissingV!) {
+				t = testRs.newDefault();
+				t.notInBase = true;
+				Rs.put(dirName, t);
+			}
+		}
+
+		for (n = DirNames) {
+			isMissingV = [true];
+			for (ln = LdirNames) {
+				if (n == ln) {
+					if (!lastTgzOk(poolBase, pool, n) | !equalsPathTxt(poolBase, pool, n))
+						Rs[n][testRs.synchronized] = false;
+
+					isMissingV! = false;
+				}
+			}
+			if (isMissingV!)
+				Rs[n][testRs.isMissing] = true;
+		}
+	}
+
+	return Rs;
+};
+
+// \s, s, s -> b
+lastTgzOk = \:file base, :file pool, n -> {
+	BaseTgzs = arr.filter(
+    base.cat([n]).dir(),
+    \f -> return str.ends(f, ".tgz");
+  );
+	PoolTgzs = arr.filter(
+    pool.cat([n]).dir(),
+    \f -> return str.ends(f, ".tgz");
+  );
+
+	if (BaseTgzs.size() == 0) return PoolTgzs.size() == 0;
+  if (PoolTgzs.size() == 0) return false;
+
+  lastBase = BaseTgzs.reduce(BaseTgzs[0], \r, e -> return e > r ? e : r;);
+  lastPool = PoolTgzs.reduce(PoolTgzs[0], \r, e -> return e > r ? e : r;);
+
+	return lastBase == lastPool;
+};
+
+// \s, s, s -> b
+equalsPathTxt = \base, pool, n -> {
+	txOp = poolDb.readPath(base, n, file.cat(base, [n, "path.txt"]));
+	tx2Op = poolDb.readPath(pool, n, file.cat(pool, [n, "path.txt"]));
+  if (!txOp | !tx2Op) return false;
+	return txOp! == tx2Op!;
+};

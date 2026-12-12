@@ -1,0 +1,20 @@
+// Copyright 04-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Global rank entry.
+
+/// Constructor.
+///   id   : Model identifier.
+///   ix   : Index of investor.
+///   valOp: Price, reference or deviation. It it is '[]', 'val' is not valid
+///        and there is a message in log.
+/// \s, i, ([i]|[]) -> <rkEntry>
+new : id, ix, valOp;
+
+/// \s -> <rkEntry>
+fromJs = \j -> {
+  R = js.r(j);
+  R[ix] = math.ftoi(R[ix]);
+  if (!!R[valOp]) R[valOp]! = math.ftoi(R[valOp]!);
+  return R;
+};

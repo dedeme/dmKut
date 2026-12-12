@@ -1,0 +1,179 @@
+// Copyright 02-Jun-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Utilities to write on console.
+
+import "wln";
+import "cc";
+import "wg";
+import "ttxt";
+
+lpadV = [1];
+rpadV = [1];
+rwV = [158];
+wV = [160];
+hV = [64];
+
+/// Creates text to clear window and print 'Rows", using the paddign set
+/// with 'padding' (default 1).
+/// It uses the next ANSI Escape Sequences:
+///     \u001b[2J -> clear screen.
+///     \u001b[3J -> clear screen buffer.
+///     \u001b[H -> Put cursor at 0,0.
+///
+///   Rows: Array of rows adjusted to console witdh. They usually are created
+///         width 'win.row'. Rows can be empty; but each row not.
+/// \[<wg>.] -> <win>
+new = \Rows -> {
+  pd = arr.new(" ", lpadV!).join("");
+  Lines = []; // [s.]
+  for (Ls = Rows) for (:wg l = Ls)
+    if (l.size() == rwV!) Lines.push(pd + str.fromRunes(l));
+    else sys.throw("Row with size != of window real with:\n" + str.fromRunes(l));
+  return "\u001b[2J\u001b[3J\u001b[H" + Lines.join("\n");
+};
+
+/// Shows alert dialog.
+///   acceptTx: Text of accept button.
+///   tx      : Text to show. It allows format codes.
+/// \s, s -> ()
+alert = \acceptTx, tx -> {
+  w = rwV! * 2 / 3;
+  widget = wg.flat([
+    wg.row(w, "l", "", [ttxt.new(w - 4, 0, tx).toField()]),
+    wg.row(w, "", "", [[[" "]]]),
+    wg.row(w, "r", "", [wg.button(15, cc.wenter, acceptTx)])
+  ]);
+  overlay("", "", wg.frame(widget));
+
+  while () {
+    e = sys.readChar();
+    switch (e) {
+      cc.enter: break;
+    }
+  }
+};
+
+/// Shows confirm dialog.
+/// It returns 'true' if 'accept' button was selected or 'false' if it was
+/// 'cancel' the selected one.
+///   acceptTx: Text of accept button.
+///   cancelTx: Text of cancel button.
+///   tx      : Text to show. It allows format codes.
+/// \s, s, s -> b
+confirm = \acceptTx, cancelTx, tx -> {
+  w = rwV! * 2 / 3;
+  widget = wg.flat([
+    wg.row(w, "l", "", [ttxt.new(w - 4, 0, tx).toField()]),
+    wg.row(w, "", "", [[[" "]]]),
+    wg.row(w, "r", "", [
+      wg.button(15, cc.wesc, cancelTx),
+      wg.separator(2),
+      wg.button(15, cc.wenter, acceptTx)
+    ])
+  ]);
+  overlay("", "", widget.frame());
+
+  while () {
+    e = sys.readChar();
+    switch (e) {
+      cc.esc: return false;
+      cc.enter: return true;
+    }
+  }
+};
+
+/// Returns window padding ([left, right])
+/// \ -> [i, i]
+getPadding = \ -> return [wV!, hV!];;
+
+/// Returns console size ([width, height])
+/// \ -> [i, i]
+getSize = \ -> return [wV!, hV!];;
+
+/// Returns window width (windowWidth - leftPadding - rigthPadding)
+/// \ -> i
+getWidth = \ -> return rwV!;;
+
+/// Horizontal rule.
+///   ch -> Character used (default '-'). Only the first character of 'ch' is
+///         used.
+/// \s -> <wg>
+hrule = \ch ->
+  return row("", "", [[wln.fromRune(rwV!, ch == "" ? "-" : ch[0])]]);;
+
+/// Overlay the field 'Lines' over terminal.
+///   valign: One of [t | m | b] for "top", "middle", "bottom". Default 'middle'.
+///   halign: One of [l | c | r] for "left", "center", "right". Default 'center'.
+///   Lines : Field to overlay.
+/// \i, i, <wg> -> ()
+overlay = \valign, halign, Lines -> {
+  arr.take(Lines, hV!);
+  for (i, l = Lines) Lines[i] = arr.take(l, wV!);
+  fh = arr.size(Lines);
+  fw = fh == 0 ? 0 : arr.size(Lines[0]);
+
+  r = switch (valign) {
+    "t": 1;
+    "b": hV! - fh;
+    default: (hV! - fh) / 2;
+  };
+
+  c = switch (halign) {
+    "l": 0;
+    "r": wV! - fw;
+    default: (wV! - fw) / 2;
+  };
+
+  sys.print("\u001b7"); // Save cursor
+  for (i, L = Lines) {
+    sys.print(str.fmt("\u001b[%v;%vH", [r + i, c])); // Put cursor
+    sys.println(str.fromRunes(L));
+  }
+  sys.print("\u001b8"); // Restore cursor
+};
+
+/// Sets window rows padding(default is 1, 1).
+///   l: Left padding.
+///   r: right padding.
+/// \i, i -> ()
+padding = \l, r -> {
+  lpadV! = l;
+  rpadV! = r;
+  rwV! = wV! - lpadV! - rpadV!;
+  if (rwV! < 10)
+    sys.throw("(windowsSize - leftPadding - rightPadding) < 10");
+};
+
+/// Show 'w' in console.
+/// \<win> -> ()
+print = \w -> sys.println(w);;
+
+/// Generate a window row.
+/// A row can have several console lines.
+///   rowAlign: Its value can be [l | c | r | <digit>] for "left", "center",
+///             "right" and "flexible row".
+///             "flexible row" inserts a 'separator' in position 0, 1, ...
+///             Its default is 'c'.
+///   fieldAligns: String in which each character set the vertical alignment
+///                of a field with values [t | m | b] for "top", "middle",
+///                "bottom".
+///                Its default is "mmm...."
+///   Fields: Fields created with 'button', 'check', 'separator', 'text', etc.
+///           The are lines of runes with equals length.
+/// \s, s, [<wg>.] -> <wg>
+row = \rowAlign, fieldAligns, Fields ->
+  return wg.row(rwV!, rowAlign, fieldAligns, Fields);;
+
+/// Sets console size (default is 160, 64).
+///   w: Expected width.
+///   h: Expected height.
+/// \i, i -> ()
+size = \w, h -> {
+  wV! = w;
+  hV! = h;
+  rwV! = wV! - lpadV! - rpadV!;
+  if (rwV! < 10)
+    sys.throw("(windowsSize - leftPadding - rightPadding) < 10");
+};
+

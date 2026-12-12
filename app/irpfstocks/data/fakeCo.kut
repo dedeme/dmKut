@@ -1,0 +1,20 @@
+// Copyright 14-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Company added.
+
+import "coData";
+
+/// Constructor.
+///   nick: Company nick.
+///   data: Company data. Its 'Trans' field is an emtpy array. This is useful
+///         for distinguishing a fake company from a real one.
+/// \s,<coData> -> <fakeCo>
+new : nick, data;
+
+/// \[*.] -> <fakeCo>
+fromJs = \A -> return [
+    A[nick],
+    coData.fromJs(A[data])
+  ];;
+

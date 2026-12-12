@@ -1,0 +1,62 @@
+// Copyright 29-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Register to save results, warnings and errors.
+
+/// Constructor. No use directly. Use: ok, ws or err.
+///   vOp: Value to return. It is '[value]', but iff there is some error its
+///        value is '[]'.
+///   We : Warnings - error array. If there are an error its unique value
+///        is the error message.
+/// \ ([*]|[]),[s.] -> <okwe>
+new0 : vOp, We;
+
+/// Constructor that returns '[[v], []]'
+/// \* -> <okwe>
+ok = \v -> return [[v], []];;
+
+/// Constructor that returns '[[v], Ws]'
+/// \*, [s.] -> <okwe>
+ws = \v, Ws -> return [[v], Ws];;
+
+/// Constructor that returns '[[], [msg]]'
+/// \s -> <okwe>
+err = \msg -> return [[], [msg]];;
+
+/// Constructor from a result of type [*, s]::[val, err], whose value is
+/// '[val, ""]' if the result is ok or '[?, msg != ""]' if there is an error.
+/// \[*, s] -> <okwe>
+fromRs = \vRs -> return vRs[1] == "" ? ok(vRs[0]) : err(vRs[1]);;
+
+/// Returns a Warning-Error result from other and one function that generates
+/// its own Warning-Error result.
+///   rs: Current Wargning-Error result.
+///   fn: Function that returns a Warning-Error result, using as parameter
+///       one value of the same tipe that the value of 'rs'.
+/// \<okwe>, \*-><okwe> -> <okwe>
+bind = \rs, fn -> {
+  vvOp = rs[vOp];
+  if (!vvOp) return rs;
+  fnRs = fn(vvOp!);
+  fnVOp = fnRs[vOp];
+  if (!fnVOp) return fnRs;
+  return [fnVOp, rs[We] + fnRs[We]];
+};
+
+/// Returns JSON serialization of 'rs'.
+/// It allows to JSONize 'rs' when 'fn' is neccesary to JSONize its value.
+///   rs: Result to serialize
+///   fn: Function to make the value of 'rs' JSONizable.
+/// \<okwe>, \*->* -> [([*]|[]),[s.]]
+toJs = \rs, fn ->
+  if (!rs[0]) return rs;
+  else return [[fn(rs[0]!)], rs[1]];;
+
+/// Restore a JSON serialization of 'rsJs'.
+/// It allows to restores 'rsJs' when 'fn' is neccesary to restore its value.
+///   rs: Result of serizalization made with 'toJs'.
+///   fn: Function to make retrieve the value value of rs from its JSONization.
+/// \[([*]|[]),[s.]], \*->*  -> <okwe>
+fromJs = \rsJs, fn ->
+  if (!rsJs[0]) return rsJs;
+  else return [[fn(rsJs[0]!)], rsJs[1]];;

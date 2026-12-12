@@ -1,0 +1,26 @@
+// Copyright 11-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Stocks Annotation.
+
+/// Constructor.
+///   id    : Annotation identifier.
+///   isSale : 'true' if sale annotation.
+///   date  : Operation date in format YYYYMMDD
+///   nick  : Company nick.
+///   stocks: Stocks bought/sold
+///   price : Market price per stock.
+///   cash  : Effective expenses.
+/// \i,b,s,s,i,f,f -> <ann0>
+new : id, isSale, date, nick, stocks, price, cash;
+
+/// \[*.] -> <ann0>
+fromJs = \A -> return [
+    math.ftoi(A[id]),
+    A[isSale],
+    A[date],
+    A[nick],
+    math.ftoi(A[stocks]),
+    A[price],
+    A[cash]
+  ];;

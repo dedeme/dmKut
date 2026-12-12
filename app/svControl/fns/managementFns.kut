@@ -1,0 +1,108 @@
+// Copyright 27-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Servers list functions.
+
+import "libdm/ext";
+import "libdm/okwe";
+import "data/managementMd";
+import "data/serverState";
+import "data/serverRc";
+import "db/serversTb";
+import "i18n";
+
+II = i18n.tlt;
+
+/// Returns <okwe>[<managementMd>]
+/// \ -> <okwe>
+model = \ -> {
+  :arr Svs = serversTb.read();
+  :arr Procs = ext.ps();
+  return okwe.ok(managementMd.new(
+    Svs.map(\:serverRc s ->
+      return serverState.new(
+        s.id,
+        Procs.any(\P -> return P[2] == s.command;)
+      );
+    )
+  ));
+};
+
+/// Returns <okwe>[s]
+/// \i -> <okwe>
+stopSv = \id -> {
+  :arr Svs = serversTb.read();
+  svOp = Svs.find(\:serverRc s -> return s.id == id;);
+  if (!svOp) return okwe.err(i18n.fmt(II("Server '%0' not found."), [id]));
+  :serverRc sv = svOp!;
+
+  :arr Procs = ext.ps();
+  ProcOp = Procs.find(\P -> return P[2] == sv.command;);
+  if (!ProcOp)
+    return okwe.err(i18n.fmt(II("PID of server '%0' not found."), [id]));
+  Proc = ProcOp!;
+
+  sys.cmd("kill", [Proc[0]]);
+
+  okMsg = i18n.fmt(II("Server '%0' stopped."), [id]);
+  ok = okwe.ok(okMsg);
+  if (sv.port == "0000") return ok;
+
+  Ws = []; // [s.]
+  :arr Ports = ext.ss();
+  PortOp = Ports.find(\P -> return P[1] == sv.port;);
+  if (!!PortOp) for (User = PortOp![2])
+    sys.cmd("kill", [User[1]]);
+
+  :arr Ports2 = ext.ss();
+  Port2Op = Ports2.find(\P -> return P[1] == sv.port;);
+  if (!!Port2Op) Ws.push(i18n.fmt(II("Port %0 can not be closed"), [sv.port]));
+
+  return okwe.ws(okMsg, Ws);
+};
+
+/// Returns <okwe>[s]
+/// \i -> <okwe>
+startSv = \id -> {
+  :arr Svs = serversTb.read();
+  svOp = Svs.find(\:serverRc s -> return s.id == id;);
+  if (!svOp) return okwe.err(i18n.fmt(II("Server '%0' not found."), [id]));
+  :serverRc sv = svOp!;
+
+  Cmd = str.split(sv.command, " ");
+  thread.run(\ -> sys.cmd(Cmd[0], Cmd[1:]););
+  sys.sleep(1000);
+
+  :arr Procs = ext.ps();
+  ProcOp = Procs.find(\P -> return P[2] == sv.command;);
+  if (!ProcOp)
+    return okwe.err(i18n.fmt(II("Fail lounching '%0'."), [id]));
+
+  return okwe.ok(i18n.fmt(II("Server '%0' lounched."), [id]));
+};
+
+/// Returns <okwe>[s]
+/// \[s.] -> <okwe>
+startAll = \SvIds -> {
+  :arr Svs = serversTb.read();
+  Ws = []; // [s.]
+  for (svId = SvIds) {
+    svOp = Svs.find(\:serverRc s -> return s.id == svId;);
+    if (!svOp) {
+      Ws.push(i18n.fmt(II("Server '%0' not found."), [svId]));
+      continue;
+    }
+    :serverRc sv = svOp!;
+
+    Cmd = str.split(sv.command, " ");
+    thread.run(\ -> sys.cmd(Cmd[0], Cmd[1:]););
+    sys.sleep(1000);
+
+    :arr Procs = ext.ps();
+    ProcOp = Procs.find(\P -> return P[2] == sv.command;);
+    if (!ProcOp)
+      Ws.push(i18n.fmt(II("Fail lounching '%0'."), [svId]));
+  }
+  return okwe.ws(II("Servers lounched."), Ws);
+};
+

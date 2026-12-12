@@ -1,0 +1,21 @@
+// Copyright 14-Dec-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Shops page
+
+import "libKtWeb/rp";
+import "db/mealsTb";
+import "db/ddaysTb";
+
+/// \{*.} -> s
+process = \Rq -> {
+  switch (Rq\rq) {
+    "idata": {
+      return rp.mk({
+        DDays: ddaysTb.read()[-14:],
+        Meals: mealsTb.read()
+      });
+    }
+    default: sys.throw("Value of rq (" + Rq\rq + ") is not valid");
+  }
+};

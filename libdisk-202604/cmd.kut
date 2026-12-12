@@ -1,0 +1,76 @@
+// Copyright 04-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// System commands.
+
+import "disk";
+import "part";
+
+/// Returns a list of available disks or error.
+/// \ -> [([<disk>.]|s), b]
+disks = \ -> {
+  :str dlist, ok = sys.cmd("lsblk", []);
+  if (!ok) return [dlist, false];
+  List = arr.filter(dlist.splitTrim("\n"), \l -> return l != "";);
+  List.shift();
+  Disks = []; // [<disk>.]
+  while () {
+    if (!List) break;
+    dsk, Rest, error = disk.fromArr(List.copy());
+    if (error != "") return [error, false];
+    Disks.push(dsk);
+    List.clear().cat(Rest);
+  }
+  return [Disks, true];
+};
+
+/// Mount a partition and returns "" or an error message.
+/// Example:
+///   mount("sdc1");
+/// \s -> s
+mount = \partition -> {
+  err, ok = sys.cmd("udisksctl", ["mount", "-b", "/dev/" + partition]);
+  if (!ok) return "Fail mounting " + partition + "\n" + err;
+  return "";
+};
+
+/// Mount a partition if its unmounted and returns "" or an error message.
+///   Disks    : Array of disks of equals type as the returned for cmd.disks().
+///   partition: Partition name (e.g.: sdb1)
+/// \[<disk>.], s -> s
+mountIf = \Disks, partition -> {
+  pOp = disk.findPartition(Disks, partition);
+  if (!pOp) return "Partition " + partition + " not found";
+  :part p = pOp!;
+  if (!p.pathOp) {
+    err, ok = sys.cmd("udisksctl", ["mount", "-b", "/dev/" + partition]);
+    if (!ok) return "Fail mounting " + partition + "\n" + err;
+  }
+  return "";
+};
+
+/// Unmount a partition and returns "" or an error message.
+/// Example:
+///   unmount "sdc1";
+/// \s -> s
+unmount = \partition -> {
+  , ok = sys.cmd("udisksctl", ["unmount", "-b", "/dev/" + partition]);
+  if (!ok) return "Fail unmounting " + partition;
+  return "";
+};
+
+/// Unmount a partition if its mounted and returns "" or an error message.
+///   Disks    : Array of disks of equals type as the returned for cmd.disks().
+///   partition: Partition name (e.g.: sdb1)
+/// \[<disk>.], s -> s
+unmountIf = \Disks, partition -> {
+  pOp = disk.findPartition(Disks, partition);
+  if (!pOp) return "Partition " + partition + " not found";
+  :part p = pOp!;
+  if (!!p.pathOp) {
+    err, ok = sys.cmd("udisksctl", ["unmount", "-b", "/dev/" + partition]);
+    if (!ok) return "Fail unmounting " + partition + "\n" + err;
+  }
+  return "";
+};
+

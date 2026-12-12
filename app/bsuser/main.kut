@@ -1,0 +1,221 @@
+// Copyright 19-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "libdm/autocryp";
+import "libgtk/gtkApplication";
+import "libgtk/wg";
+import "libgtk/gtkBox";
+import "i18n";
+
+II = i18n.tlt;
+
+:file path = "/home/deme/.dmKutApp/bsuser/code.txt";
+{
+  if (!path.exists()) {
+    parent = path.parent();
+    parent.mkdir();
+    path.write(autocryp.encode(path, "onekey", "Su tabaco - gracias"));
+  }
+
+  css = """
+    .body-margin {
+      margin: 10px;
+    }
+    .button {
+      min-width: 100px;
+    }
+    .entry {
+      min-width: 210px;
+    }
+    .link {
+      text-decoration: none;
+    }
+    .hrule {
+      border-bottom: solid #c9c9c9 1px;
+    }
+    """;
+
+  app = gtkApplication.new("kut.scripts.bsuser");
+  app.run(\ -> {
+    wg.setCss(css);
+
+    winBox = gtkBox.new();
+    win = wg.newWindow(app);
+    mkMain(win, winBox, true);
+    win
+      .size(230, 300)
+      .text("BSuser")
+      .add(winBox.box)
+      .present()
+    ;
+  });
+}
+
+// \<wg>, <wg>->()
+mkMain = \:wg win, :gtkBox winBox, isRead -> {
+  mkReadLb = \ -> {
+    return wg.newLabel()
+      .html(
+        "<b>" + II("Read") + "</b> · " +
+        "<a href='change' class='link'>" + II("Change") + "</a>"
+      )
+      .on("link", \l -> mkMain(win, winBox, false);)
+    ;
+  };
+  mkChangeLb = \ -> {
+    return wg.newLabel()
+      .html(
+        "<a href='read' class='link'>" + II("Read") + "</a> · " +
+        "<b>" + II("Change") + "</b>"
+      )
+      .on("link", \l -> mkMain(win, winBox, true);)
+    ;
+  };
+
+  menu = gtkBox.new();
+  menu.set(isRead ? mkReadLb() : mkChangeLb());
+  wg.css(menu.box, "hrule")
+    .focusable(false)
+  ;
+
+  body = gtkBox.new();
+  body.set(wg.newBox().hexpand(true));
+  if (isRead) mkDecode(win, body); else mkEncode(win, body);
+
+  winBox.set(wg
+    .newBoxv()
+      .css("body-margin")
+      .add(menu.box)
+      .add(body.box)
+  );
+};
+
+// \<wg>, <wg> -> <wg>
+mkDecode = \:wg win, :gtkBox bodyBox -> {
+  passField = wg.newPassword().withIcon(true);
+
+  acBt = wg.newButton()
+    .css("button")
+    .text(II("Accept"))
+    .on(wg.click, \ -> {
+      pass = passField.getValue();
+      passField.value("");
+      tx1, tx2 = switch (pass) {
+        "": [II("Password is missing"), ""];
+        default: \ -> {
+          txOp = autocryp.decode(path, pass);
+          str.erase(pass);
+          if (!txOp) return [II("Wrong password"), pass];
+          :str tx = txOp!;
+          ix = tx.index("-");
+          return ix == -1
+            ? [II("'-' is missing"), ""]
+            : [tx[:ix], tx[ix+1:]]
+          ;
+        }();
+      };
+
+      bodyBox.set(wg.newBoxv()
+        .hexpand(true)
+        .add(wg.newLabel()
+          .halign("center")
+          .selectable(true)
+          .text(tx1))
+        .add(wg.newLabel()
+          .halign("center")
+          .selectable(true)
+          .text(tx2))
+        .add(wg.newButton()
+          .halign("center")
+          .css("button")
+          .text(II("Accept"))
+          .on(wg.click, \->
+            if (tx2 == "") mkDecode(win, bodyBox);
+            else win.close();
+          ))
+      );
+    })
+  ;
+
+  passField.on(wg.activate, \-> acBt.focus(););
+
+  bodyBox.set(wg
+    .newBoxv()
+    .add(wg.newLabel()
+      .text(II("Password") + ":"))
+    .add(passField)
+    .add(wg.newBox()
+      .add(wg.newButton()
+        .css("button")
+        .text(II("Cancel"))
+        .on(wg.click, \-> win.close();))
+      .add(acBt))
+    .add(wg.newBox()
+      .vexpand(true)
+      .halign("center")
+      .add(wg.newImage("logo")))
+  );
+};
+
+// \<wg> -> <wg>
+mkEncode = \:wg win, :gtkBox bodyBox -> {
+  idBsField = wg.newEntry();
+  passBsField = wg.newEntry();
+  passField = wg.newPassword().withIcon(true);
+
+  acBt = wg.newButton()
+    .css("button")
+    .text(II("Accept"))
+    .on(wg.click, \ -> {
+      idBs = idBsField.getValue();
+      idBsField.value("");
+      passBs = passBsField.getValue();
+      passBsField.value("");
+      pass = passField.getValue();
+      passField.value("");
+
+      ok = autocryp.secureEncode(path, pass, idBs + "-" + passBs);
+
+      bodyBox.set(wg.newBoxv()
+        .hexpand(true)
+        .add(wg.newLabel()
+          .halign("center")
+          .text(ok
+            ? II("Data updated")
+            : II("Wrong password")))
+        .add(wg.newButton()
+          .halign("center")
+          .css("button")
+          .text(II("Accept"))
+          .on(wg.click, \->
+            if (ok) win.close();
+            else mkEncode(win, bodyBox);
+          ))
+      );
+    })
+  ;
+
+  idBsField.on(wg.activate, \-> passBsField.focus(););
+  passBsField.on(wg.activate, \-> passField.focus(););
+  passField.on(wg.activate, \-> acBt.focus(););
+
+  bodyBox.set(wg
+    .newBoxv()
+    .add(wg.newLabel()
+      .text(II("BS id") + ":"))
+    .add(idBsField)
+    .add(wg.newLabel()
+      .text(II("BS password") + ":"))
+    .add(passBsField)
+    .add(wg.newLabel()
+      .text(II("Password") + ":"))
+    .add(passField)
+    .add(wg.newBox()
+      .add(wg.newButton()
+        .css("button")
+        .text(II("Cancel"))
+        .on(wg.click, \-> win.close();))
+      .add(acBt))
+  );
+};
+

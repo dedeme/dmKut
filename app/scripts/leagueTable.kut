@@ -1,0 +1,90 @@
+// Copyright 30-Aug-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Table for leagues.
+/// The program ask about the number of players and shows the league table
+/// in JSON format.
+///
+/// There is a function to check the generated tables, bur it is not used
+/// in the main program.
+
+/// Creates the league.
+/// \i -> [[i,i]]
+mkLeague = \nplayers -> {
+  League = []; // [Journeys]
+  for (i = 0:nplayers-1) League.push([]);
+
+  Row = arr.fromIter([0:nplayers-1]);
+  Row.cat(Row);
+  New = [nplayers-2];
+  for (i = 0:nplayers-1) {
+    Journeys = Row.take(nplayers-2 - i) + New;
+    for (iJourney, player = arr.fromIter([i+1 : nplayers]))
+      arr.push(League[Journeys[iJourney]], [i,player]);
+
+    New! = Row[1];
+    Row.removeRange(0, 2);
+  }
+  return League;
+};
+
+/// Tests if a league is correct.
+/// This function use the output of 'mkLeague'.
+/// \[[i,i]] -> s
+testLeague = \:arr League -> {
+  nplayers = League.size() + 1;
+  for (j, :arr J = League) {
+    if (J.size() != nplayers / 2)
+      return str.fmt(
+        "Journey %v has %v matches (expected %v)\n%v\n====",
+        [j, J.size(), nplayers / 2, J]
+      );
+
+    r = [""];
+    Players = [];
+    for (:arr Match = J) {
+      if (Match.size() != 2)
+        return str.fmt(
+          "Match in Journey %v has %v players\n===",
+          [j, Match.size()]
+        );
+      Players.cat(Match);
+    }
+    for (p = 0:nplayers) if (!Players.any(\p2 -> return p2 == p;))
+      r! = str.fmt(
+        "Player %v not found in journey %v\n%v\n====",
+        [p, j, J]
+      );
+    if (r! != "") return r!;
+  }
+
+  for (i = 0:nplayers-1) for (j = i+1:nplayers) {
+    Match = [i, j];
+    r = [str.fmt("Match %v not found\n====", [Match])];
+    for (J = League) {
+      for (M = J) if (Match == M) {
+        r! = "";
+        break;
+      }
+      if (r! == "") break;
+    }
+    if (r! != "") return r;
+  }
+  return "";
+};
+
+// MAIN  ---------------------------------------------------
+
+{
+  sys.print("Number of players: ");
+  ns = sys.readLine();
+  if (!math.isDigits(ns))
+    sys.throw("Value is not an integer");
+  n = js.ri(ns);
+  if (n < 2)
+    sys.throw("Value is less than 2");
+  if (n%2 != 0)
+    sys.throw("Values is odd");
+
+  sys.println(js.w(mkLeague(n)));
+}

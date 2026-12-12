@@ -1,0 +1,23 @@
+// Copyright 04-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Read line
+
+import "libtrm/wg";
+import "libtrm/cc";
+import "libtrm/readLine";
+import "main";
+
+/// \ -> ()
+run = \ -> {
+  sys.println(wg.win([wg.row("l", "", [wg.label("Field:")])]));
+  ch, tx1 = readLine.run("", [cc.f1, cc.f12]);
+  sys.println("ch: " + arr.map(bytes.fromStr(ch).toArr(), math.itos).join("-"));
+  sys.println("Entada: " + tx1);
+  main.pressEnter();
+  sys.println(wg.win([wg.row("l", "", [wg.label("Field2:")])]));
+  , tx2 = readLine.run("Texto previo", []);
+  sys.println("Entada: " + tx2);
+  main.pressEnter();
+};
+

@@ -1,0 +1,57 @@
+// Copyright 31-Aug-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Budget page.
+
+import "libKtWeb/rp";
+import "db/yearDb";
+import "db/yearsDb";
+import "db/planTb";
+import "db/balanceTb";
+import "db/diaryTb";
+import "db/budgetTb";
+import "db/hcontaDb";
+import "db";
+
+/// \{*.} -> s
+process = \Rq -> {
+  switch (Rq\rq) {
+    "idata": {
+      yearV = [Rq\year];
+      nYearV = [math.stoi(yearV!)!];
+      hcBalance, HcDiary = hcontaDb.read(yearV!);
+      if (hcBalance == 0.0 & !HcDiary) { // New year not initialized in Hconta.
+        nYearV! -= 1;
+        yearV! = math.itos(nYearV!);
+      }
+      year = yearV!;
+      nYear = nYearV!;
+
+      ypath = yearsDb.yearPath(year);
+      previousPath = yearsDb.yearPath((nYear - 1).itos());
+      if (!file.exists(ypath)) // New year
+        yearDb.mkFrom(previousPath, ypath);
+
+      return rp.mkJs({
+          Plan: planTb.readJs(ypath),
+          HcDiary: js.w(HcDiary),
+          CFDiary: diaryTb.readJs(ypath),
+          Budget: budgetTb.readJs(ypath),
+          PreviousBudget: budgetTb.readJs(previousPath),
+          hcBalance: js.w(hcBalance),
+          cBalance: balanceTb.readJs(ypath),
+          dbKey: js.w(db.readKey())
+        });
+    }
+    "updateBalance": {
+      dbKey = db.checkKey(Rq\dbKey);
+      if (dbKey == "") return rp.mkOutdated();
+
+      year, value : Rq; // s. n
+      ypath = yearsDb.yearPath(year);
+      balanceTb.writeJs(ypath, js.w(value));
+      return rp.mk({ dbKey });
+    }
+    default: sys.throw("Value of rq (" + Rq\rq + ") is not valid");
+  }
+};

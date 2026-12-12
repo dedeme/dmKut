@@ -1,0 +1,50 @@
+// Copyright 09-Apr-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "libgtk/gtkApplication";
+import "libgtk/wg";
+
+app = gtkApplication.new("kut.libgtk.helloWord");
+
+app.run(\-> {
+  wg.setCss("""
+    .a {
+      background-color: #000135;
+      color: #800000;
+      font-weight:bold;
+      min-width: 400px;
+      padding-left: 5px;
+    }
+    .b {background-color: #000135; color: #000095; font-weight:normal; }
+    """);
+  bt = wg.newButton();
+  isFirstV = [0];
+  wg
+    .newWindow(app)
+    .css("a")
+    .text("Hello")
+    .size(400, 200)
+    .add(bt
+      .halign("right")
+      .valign("top")
+      .css("b")
+      .text("Hello World")
+      .on(wg.click, \-> {
+        sys.println("Hello World!");
+        switch (isFirstV!) {
+          0: bt.chCss("b", "");
+          1: bt.chCss("b", "a");
+          2: bt.chCss("a", "b");
+          3: bt.chCss("b", "");
+          4: bt.css("a");
+          default: isFirstV! -= 1;
+        }
+        isFirstV! += 1;
+      })
+    )
+    .present()
+  ;
+});
+
+app.close();
+

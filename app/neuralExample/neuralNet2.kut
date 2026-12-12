@@ -1,0 +1,204 @@
+// Copyright 07-Jun-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Sigmoid neural net.
+
+// \f, f -> f
+rand = \min, max ->  return math.rnd() * (max - min) + min;;
+//rand = \min, max ->  return math.rnd();;
+
+// \f -> [f.]
+randArr1 = \n -> {
+  R = []; //[n.]
+  for (i = 0 : n) R.push(rand(-1.0, 1.0));
+  return R;
+};
+
+// \f, f -> [[f.].]
+randArr2 = \nrows, ncols -> {
+  Rs = []; // [[f.].]
+  for (i = 0 : nrows) Rs.push(randArr1(ncols));
+  return Rs;
+};
+
+// \f -> f
+sigmoid = \x -> return 1.0 / (1.0 + math.exp(-x));;
+
+// \f -> f
+sigmoidDeriv = \x -> return x * (1.0 - x);;
+
+/// Constructor
+///   inputSize: Arguments number of input.
+///   hiddenSize: Arguments number of hidden layer.
+///   outputSize: Arguments number of output.
+///   lr:
+///   W1 : Matriz hiddenSize x inputSize.
+///   B1 : Array of hiddenSize elements.
+///   W2 : Matriz hiddenSize x hiddenSize.
+///   B2 : Array of hiddenSize elements.
+///   W3 : Matriz ouputSize x hiddenSize.
+///   B3 : Array of outpuSize elements.
+/// \f, f, f, f, [[f.].], [f.], [[f.].], [f.], [[f.].], [f.] -> <neuralNet2>
+new0 : inputSize, hiddenSize, outputSize, lr, W1, B1, W2, B2, W3, B3;
+
+/// Constructor
+/// \f, f, f, f -> <neuralNet2>
+new = \inputSize, hiddenSize, outputSize, lr ->
+  return new0(
+    inputSize, hiddenSize, outputSize, lr,
+    randArr2(hiddenSize, inputSize),
+    randArr1(hiddenSize),
+    randArr2(hiddenSize, hiddenSize),
+    randArr1(hiddenSize),
+    randArr2(outputSize, hiddenSize),
+    randArr1(outputSize)
+  );;
+
+/// Returns 'nn' representation.
+/// \<neuralNet2> -> s
+toStr = \nn -> {
+  Hid1 = arr.fromIter(iter.map([0:nn[hiddenSize]],
+    \r -> {
+      row = arr.fromIter(iter.map([0:nn[inputSize]],
+          \c -> return math.toLocale(nn[W1][r][c], 4);
+        )).join(", ");
+      return "[" + row + "] [" + math.toLocale(nn[B1][r], 4) + "]";
+  }));
+  Hid2 = arr.fromIter(iter.map([0:nn[hiddenSize]],
+    \r -> {
+      row = arr.fromIter(iter.map([0:nn[hiddenSize]],
+          \c -> return math.toLocale(nn[W2][r][c], 4);
+        )).join(", ");
+      return "[" + row + "] [" + math.toLocale(nn[B2][r], 4) + "]";
+  }));
+  Out = arr.fromIter(iter.map([0:nn[outputSize]],
+    \r -> {
+      row = arr.fromIter(iter.map([0:nn[hiddenSize]],
+          \c -> return math.toLocale(nn[W3][r][c], 4);
+        )).join(", ");
+      return "[" + row + "] [" + math.toLocale(nn[B3][r], 4) + "]";
+  }));
+  return
+    "Hidden 1\n" + Hid1.join("\n") +
+    "Hidden 2\n" + Hid2.join("\n") +
+    "\nOut\n" + Out.join("\n")
+  ;
+};
+
+
+/// Returns {Hidden, Output}
+///   nn: Neural net.
+///   X : Input array.
+/// \<neuralNet>, [f] -> {[f.], [f.]}
+forward = \nn, X -> {
+  Hidden1 = []; // [n.]
+  for (i, Row = nn[W1]) {
+    sumV = [0.0];
+    for (j, w = Row) sumV! += w * X[j];
+    Hidden1.push(sigmoid(sumV! + nn[B1][i]));
+  }
+  Hidden2 = []; // [n.]
+  for (i, Row = nn[W2]) {
+    sumV = [0.0];
+    for (j, w = Row) sumV! += w * Hidden1[j];
+    Hidden2.push(sigmoid(sumV! + nn[B2][i]));
+  }
+  Output = []; // [n.]
+  for (i, Row = nn[W3]) {
+    sumV = [0.0];
+    for (j, w = Row) sumV! += w * Hidden2[j];
+    Output.push(sigmoid(sumV! + nn[B3][i]));
+  }
+  return {Hidden1, Hidden2, Output};
+};
+
+/// Train on a simple example.
+/// Returns quadratic error (Sum(e^2)/n)
+///   nn: Neural net.
+///   X: Input array.
+///   Y: Expected output array.
+/// \<neuralNet>, [f.], [f.] -> f
+trainExample = \nn, X, Y -> {
+  Hidden1, Hidden2, Output : forward(nn, X);
+  OutputErrors = []; // [f.]
+  OutputDeltas = []; // [f.]
+  for (i, o = Output) {
+    e = Y[i] - o;
+    OutputErrors.push(e);
+    OutputDeltas.push(e * sigmoidDeriv(o));
+  }
+  Hidden2Errors = []; // [n.]
+  Hidden2Deltas = []; // [n.]
+  for (i = 0 : arr.size(nn[W3][0])) { // Connect with columns of ouput matrix W3.
+    sumV = [0.0];
+    for (j, Row = nn[W3]) sumV! += Row[i] * OutputDeltas[j];
+    Hidden2Errors.push(sumV!);
+  }
+  for (i, h = Hidden2) Hidden2Deltas.push(Hidden2Errors[i] * sigmoidDeriv(h));
+
+  Hidden1Errors = []; // [n.]
+  Hidden1Deltas = []; // [n.]
+  for (i = 0 : arr.size(nn[W2][0])) { // Connect with columns of ouput matrix W2.
+    sumV = [0.0];
+    for (j, Row = nn[W2]) sumV! += Row[i] * Hidden2Deltas[j];
+    Hidden1Errors.push(sumV!);
+  }
+  for (i, h = Hidden1) Hidden1Deltas.push(Hidden1Errors[i] * sigmoidDeriv(h));
+
+  // update W3 and B3
+  for (i = 0 : nn[outputSize]) {
+    for (j = 0 : nn[hiddenSize])
+      nn[W3][i][j] += nn[lr] * OutputDeltas[i] * Hidden2[j];
+    nn[B3][i] += nn[lr] * OutputDeltas[i];
+  }
+  // update W2 and B2
+  for (i = 0 : nn[hiddenSize]) {
+    for (j = 0 : nn[hiddenSize])
+      nn[W2][i][j] += nn[lr] * Hidden2Deltas[i] * Hidden1[j];
+    nn[B2][i] += nn[lr] * Hidden2Deltas[i];
+  }
+  // update w1 and b1
+  for (i = 0 : nn[hiddenSize]) {
+    for (j = 0 : nn[inputSize])
+      nn[W1][i][j] += nn[lr] * Hidden1Deltas[i] * X[j];
+    nn[B1][i] += nn[lr] * Hidden1Deltas[i];
+  }
+
+  sz = math.itof(OutputErrors.size());
+  return
+    OutputErrors.reduce(0.0, \r, e -> return r + e * e;) / sz;
+};
+
+/// Train for n epochs on dataset (array of {x,y})
+///   nn     : Neural net.
+///   Dataset: Array of {X:[n.], Y:[n.]} where
+///            X -> Array to run 'forward'.
+///            Y -> Array with the expected return of 'predict'.
+///            Example:
+///              [ { X: [0, 0], Y: [0] },
+///                { X: [0, 1], Y: [1] }
+///              ]
+///   epochs ; Number of iterations.
+///   logN   ; Iterations to print imtermeditate results. If its value <= 0
+///            no log will be shown.
+/// \<neuralNet>, [{[f.], [f.]}.] -> ()
+train = \nn, :arr Dataset, epochs, logN -> {
+  sz = math.itof(Dataset.size());
+  for (i = 0:epochs) {
+    for (D = Dataset) trainExample(nn, D\X, D\Y);
+
+    if (logN > 0 & (i % logN == 0 | i == epochs - 1)) {
+      loss =
+        Dataset.reduce(0.0, \r, D -> return r + trainExample(nn, D\X, D\Y);) / sz;
+      sys.println(str.fmt(
+        "Epoch %v, sample loss: %v", [i, math.toLocale(loss, 9)]
+      ));
+    }
+  }
+};
+
+/// Returns predicted value by model.
+///   nn     : Neural net.
+///   X      : Input data (The same of 'forward").
+/// \<neuralNet>, [f.] -> [f.]
+predict = \nn, X -> return forward(nn, X)\Output;;

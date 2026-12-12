@@ -1,0 +1,21 @@
+// Copyright 02-Mar-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Equalizer configuration table.
+
+import "cts";
+import "data/eqCf";
+
+fpath = file.cat(cts.dataPath, ["eqCf.tb"]);
+
+/// Initializes table.
+/// \ -> ()
+init = \ -> if (!fpath.exists()) write(eqCf.newDefault());;
+
+/// Reads table.
+/// \ -> <eqCf>
+read = \ -> return eqCf.fromJs(js.r(fpath.read()));;
+
+/// Writes table.
+/// \<eqCf> -> ()
+write = \cf -> fpath.write(js.w(cf));;

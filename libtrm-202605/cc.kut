@@ -1,0 +1,155 @@
+// Copyright 06-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Control keys (ANSI Escape Sequences).
+
+/// Returns terminal size.
+/// Expected values:
+///   - for gnome terminal: [80, 24]
+///   - for raw Linux: [160, 64]
+/// \ -> [i, i]
+tsize = \ -> {
+  r, ok = sys.cmd("tput", ["cols", "lines"]);
+  if (!ok) sys.throw("Command 'tput' failed:\n" + r);
+  cols, lines = str.splitTrim(r, "\n");
+  return [math.stoi(cols)!, math.stoi(lines)!];
+};
+
+/// Contains terminal identifier.
+/// s
+terminal = sys.environ()["TERM"];
+// b
+islinux = terminal == "linux";
+/// s
+esc = "\u001b";
+/// s
+enter = "\u000a";
+/// s
+tab = "\u0009";
+/// s
+bs = "\u007f";
+/// s
+cbs = "\u0008";
+/// s
+up = "\u001b[A";
+/// s
+down = "\u001b[B";
+/// s
+left = "\u001b[D";
+/// s
+right = "\u001b[C";
+/// s
+ins = "\u001b[2~";
+/// s
+del = "\u001b[3~";
+/// s
+home = islinux ? "\u001b[1~" : "\u001b[H";
+/// s
+end = islinux ? "\u001b[4~" : "\u001b[F";
+/// s
+pgup = "\u001b[5~";
+/// s
+pgdn = "\u001b[6~";
+/// s
+f1 = islinux ? "\u001b[[A" : "\u001bOP";
+/// s
+f2 = islinux ? "\u001b[[B" : "\u001bOQ";
+/// s
+f3 = islinux ? "\u001b[[C" : "\u001bOR";
+/// s
+f4 = islinux ? "\u001b[[D" : "\u001bOS";
+/// s
+f5 = islinux ? "\u001b[[E" : "\u001b[15~";
+/// s
+f6 = "\u001b[17~";
+/// s
+f7 = "\u001b[18~";
+/// s
+f8 = "\u001b[19~";
+/// s
+f9 = "\u001b[20~";
+/// s
+f10 = "\u001b[21~"; // Does not work in gnome-terminal
+/// s
+f11 = "\u001b[23~"; // Does not work in gnome-terminal
+/// s
+f12 = "\u001b[24~";
+
+/// s
+wesc = "×";
+/// s
+wenter = "┘";
+/// s
+wh = "─";
+/// s
+wv = "│";
+/// s
+wtl = "┌";
+/// s
+wtr = "┐";
+/// s
+wbl = "└";
+/// s
+wbr = "┘";
+/// s
+werror = "�";
+/// Sequence to clear window.
+/// s
+wclear = "\u001b[2J\u001b[3J\u001b[H";
+
+/// Set text bold.
+/// s
+wsbol = "\u001b[1m";
+/// Set text underlined.
+/// s
+wsund = "\u001b[4m";
+/// Set text inverse video.
+/// s
+wsinv = "\u001b[7m";
+/// Set text italic.
+/// s
+wsita = "\u001b[3m";
+/// Set text normal.
+/// s
+wsnor = "\u001b[0m";
+/// Quit text bold.
+/// s
+wxbol = "\u001b[22m";
+/// Quit text underlined.
+/// s
+wxund = "\u001b[24m";
+/// Quit text inverse video.
+/// s
+wxinv = "\u001b[27m";
+/// Quit text italic.
+/// s
+wxita = "\u001b[23m";
+
+/// Default cursor
+/// s
+wcur0 = islinux ? "\u001b[?0c" : "\u001b[?25h\u001b[0 q";
+/// Insertion cursor
+/// s
+wcur1 = islinux ? "\u001b[?2c" : "\u001b[?25h\u001b[5 q";
+/// Overwriting cursor
+/// s
+wcur2 = islinux ? "\u001b[?8c" : "\u001b[?25h\u001b[1 q";
+/// Invisible cursor
+/// s
+wcur3 = islinux ? "\u001b[?1c" : "\u001b[?25l";
+
+/// Makes 'tx' bold.
+/// \s -> s
+bold = \tx -> return wsbol + tx + wxbol;;
+
+/// Makes 'tx' underlined.
+/// \s -> s
+underline = \tx -> return wsund + tx + wxund;;
+
+/// Puts 'tx' in inverse video.
+/// \s -> s
+inverse = \tx -> return wsinv + tx + wxinv;;
+
+/// Puts 'tx' in italic.
+/// \s -> s
+italic = \tx -> return wsita + tx + wxita;;

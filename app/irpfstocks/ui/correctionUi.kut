@@ -1,0 +1,249 @@
+// Copyright 31-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Dialog to correct annotations of transmission or aquisition.
+
+import "libtrm/cc";
+import "libtrm/wg";
+import "libtrm/wln";
+import "libtrm/win";
+import "data/trans";
+import "data/coAnn";
+import "data/crr";
+import "data/pgrs";
+import "data/coData";
+import "db/correctionsTb";
+import "ui";
+import "db";
+import "i18n";
+
+IIf = i18n.fmt;
+II = i18n.tlt;
+
+lsep = wln.new(" | ");
+
+// Field identifiers
+// s
+fstocks, fcash, ffees, fcause :;
+
+// Field names.
+// {s.}
+Fnames = {
+  fstocks: II("Stk."),
+  fcash: II("Cash"),
+  ffees: II("Fees"),
+  fcause: II("Cause")
+};
+
+/// Correct annotation.
+///   year: Current year.
+///   nick: Company nick.
+///   date: Date of transaction to which the annotation belongs.
+///   id  : Identifier of annotation to correct.
+/// \s, s, i -> ()
+run = \year, nick, date, id -> {
+  cOp = arr.find(correctionsTb.read(year), \:crr c -> return c.id == id;);
+  :crr c = !cOp ? crr.new(id, 0, 0.0, 0.0, "") : cOp!;
+  :crr newC = crr.new(
+    c.id, c.stocks, c.cash, c.fees, c.cause == "" ? II("Correction") : c.cause
+  );
+  correctionsTb.update(year, id, newC);
+
+  cdtV = [db.update()[nick]];
+  pgrsV = [pgrs.noAction()];
+  editV = [""];
+  while () {
+    if (pgrs.isUpdate(pgrsV!)) {
+      cdtV! = db.update()[nick];
+      pgrsV! = pgrs.noAction();
+    }
+    :coData cdt = cdtV!;
+
+    :trans t = arr.find(cdt.Trans, \:trans t -> return t.date == date;)!;
+    :coAnn a = arr.find(t.Anns, \:coAnn a -> return a.id == id;)!;
+    isSale = arr.peek(t.Anns)[coAnn.id] == id;
+
+    // TABLES ----------------------------------------------
+
+    TransT = [
+        ui.fn1(II("Stk.")) + lsep +
+        ui.fn2(II("Trans.")) + lsep +
+        ui.fn2(II("Acq.")) + lsep +
+        ui.fn2(II("Prof.")) + lsep +
+        ui.fn2(II("Losses"))
+      ,
+      wln.new(
+        "------" + " | " +
+        "----------" + " | " +
+        "----------" + " | " +
+        "----------" + " | " +
+        "----------"
+      ),
+        ui.fnn1(cdt.stocks) + lsep +
+        ui.fnn2(cdt.transmission) + lsep +
+        ui.fnn2(cdt.acquisition) + lsep +
+        ui.fnn2(cdt.profits) + lsep +
+        ui.fnn2(cdt.losses)
+    ];
+    AnnT = [
+        ui.fn1(II("Stk.")) + lsep +
+        ui.fn2(II("Cash")) + lsep +
+        ui.fn2(II("Fees"))
+      ,
+      wln.new(
+        "------" + " | " +
+        "----------" + " | " +
+        "----------"
+      ),
+        ui.fnn1(a.stocks + newC.stocks) + lsep +
+        ui.fnn2(a.cash + newC.cash) + lsep +
+        ui.fnn24(a.fees + newC.fees)
+    ];
+
+    // EDITOR ----------------------------------------------
+
+    edW = 100;
+
+    bar0 = wln.new(cc.wh + cc.wh + " (f2) " + II("Edit") + " ");
+    bar = bar0.alignChar(wln.left, edW, cc.wh);
+
+    editor = wg.flat([
+      wg.row(edW, "", "", [
+        wg.entry(8, "", Fnames[fstocks], math.itof(newC.stocks).toLocale(0)),
+        wg.separator(2),
+        wg.entry(12, "", Fnames[fcash], math.toLocale(newC.cash, 2)),
+        wg.separator(2),
+        wg.entry(12, "", Fnames[ffees], math.toLocale(newC.fees, 4))
+      ]),
+      wg.row(edW, "", "", [wg.entry(60, "", Fnames[fcause], newC.cause)]),
+      wg.row(edW, "", "", [wg.label("")]),
+      wg.row(edW, "r", "", [
+        wg.button(15, II("(r)emove"),
+                      II("Remove")),
+        wg.separator(2),
+        wg.button(15, cc.wesc, II("Cancel")),
+        wg.separator(2),
+        wg.button(15, cc.wenter, II("Add"))
+      ]),
+      wg.row(edW, "l", "", [[bar]])
+    ]);
+
+
+    // WIN -------------------------------------------------
+
+    win.new(
+      ui.getHeader() + [
+        win.row("", "", [wg.frame(wg.label(nick))]),
+        win.row("", "", [wg.label(IIf(
+            II("%0 of %1 correction"),
+            [isSale ? II("Sale") : II("Buy"), time.toIso(time.fromStr(date)!)]
+          ))]),
+        win.hrule(" "),
+        win.row("", "", [wg.label(II("Transaction"))]),
+        win.row("", "", [wg.frame(TransT)]),
+        win.hrule(" "),
+        win.row("", "", [wg.label(II("Annotation"))]),
+        win.row("", "", [wg.frame(AnnT)]),
+        win.hrule(" "),
+        win.row("", "", [wg.label(II("Correction"))]),
+        win.row("", "", [wg.frame(editor)])
+      ]
+    ).print();
+
+    // ENTRY -----------------------------------------------
+
+    if (editV! == "") {
+      e = sys.readChar();
+      switch (e) {
+        cc.esc: if (ui.confirm(II("Modifications done will be reverted"))) {
+          correctionsTb.update(year, id, c);
+          return;
+        }
+        cc.enter: return;
+        II("(r)emove"): if (ui.confirm(II("Remove correction?"))) {
+          newC.cause = "";
+          correctionsTb.update(year, id, newC);
+          return;
+        }
+        cc.f2: editV! = fstocks;
+      }
+    } else switch (editV!) {
+      fstocks: {
+        code, value = ui.readField(Fnames[fstocks], math.itos(newC.stocks));
+        switch (code) {
+          cc.f8   : editV! = fcash;
+          cc.f2   : editV! = "";
+          cc.enter: {
+            stocksOp = math.stoi(value);
+            if (!stocksOp) {
+              ui.alert(IIf(II("'%0' is not a valid integer"), [value]));
+            } else {
+              newC.stocks = stocksOp!;
+              correctionsTb.update(year, id, newC);
+              pgrsV! = pgrs.update();
+              editV! = fcash;
+            }
+          }
+        }
+      }
+      fcash: {
+        code, value = ui.readField(Fnames[fcash], math.ftos(newC.cash));
+        switch (code) {
+          cc.f7   : editV! = fstocks;
+          cc.f8   : editV! = ffees;
+          cc.f2   : editV! = "";
+          cc.enter: {
+            valueOp = math.stof(value);
+            if (!valueOp) {
+              ui.alert(IIf(II("'%0' is not a valid number"), [value]));
+            } else {
+              newC.cash = valueOp!;
+              correctionsTb.update(year, id, newC);
+              pgrsV! = pgrs.update();
+              editV! = ffees;
+            }
+          }
+        }
+      }
+      ffees: {
+        code, value = ui.readField(Fnames[ffees], math.ftos(newC.fees));
+        switch (code) {
+          cc.f7   : editV! = fcash;
+          cc.f8   : editV! = fcause;
+          cc.f2   : editV! = "";
+          cc.enter: {
+            valueOp = math.stof(value);
+            if (!valueOp) {
+              ui.alert(IIf(II("'%0' is not a valid number"), [value]));
+            } else {
+              newC.fees = valueOp!;
+              correctionsTb.update(year, id, newC);
+              pgrsV! = pgrs.update();
+              editV! = fcause;
+            }
+          }
+        }
+      }
+      fcause: {
+        code, value = ui.readField(Fnames[fcause], newC.cause);
+        switch (code) {
+          cc.f7   : editV! = ffees;
+          cc.f2   : editV! = "";
+          cc.enter: {
+            v = str.trim(value);
+            if (v == "") {
+              ui.alert(II("Blank value is not valid for cause"));
+            } else {
+              newC.cause = v;
+              correctionsTb.update(year, id, newC);
+              pgrsV! = pgrs.update();
+              editV! = "";
+            }
+          }
+        }
+      }
+      default: editV! = "";
+    }
+  }
+};
+

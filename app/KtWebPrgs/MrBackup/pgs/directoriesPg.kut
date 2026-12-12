@@ -1,0 +1,40 @@
+// Copyright 29-Apr-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Summary page
+
+import "libKtWeb/rp";
+import "poolDb/globalTest";
+import "poolDb/poolDb";
+import "data/testRs";
+import "fns";
+
+/// \{*.} -> s
+process = \Rq -> {
+  rq = Rq\rq;
+  switch (rq) {
+    "idata": {
+      isBusy = fns.isBusy();
+      if (isBusy) return rp.mk({isBusy});
+
+      ToUnmounts = fns.mountDisks();
+      TestRss = globalTest.run();
+      fns.unmountDisks(ToUnmounts);
+
+      return rp.mk({
+        isBusy,
+        TestRss
+      });
+    }
+    "new": {
+      isBusy = fns.isBusy();
+      if (!isBusy) {
+        ToUnmounts = fns.mountDisks();
+        poolDb.addDir(Rq\id);
+        fns.unmountDisks(ToUnmounts);
+      }
+      return rp.mk({isBusy});
+    }
+    default: sys.throw("Value of rq (" + rq + ") is not valid");
+  }
+};

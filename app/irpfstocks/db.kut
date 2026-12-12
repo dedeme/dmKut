@@ -1,0 +1,217 @@
+// Copyright 11-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Data base.
+
+import "db/stocksTb";
+import "db/additionsTb";
+import "db/correctionsTb";
+import "db/fakeCosTb";
+import "db/aerrorsTb";
+import "data/ann";
+import "data/crr";
+import "data/add";
+import "data/aerror";
+import "data/coData";
+import "data/coAnn";
+import "data/trans";
+import "data/fakeCo";
+import "cts";
+import "i18n";
+
+II = i18n.tlt;
+IIf = i18n.fmt;
+
+// [[<ann>.]]
+annsV = [[]];
+
+// [s]
+yearV = [""];
+
+/// Returns an array with registred years.
+/// \ -> [s.]
+years = \ -> return file.dir(cts.dataPath);;
+
+/// Sets the initial data of a year:
+///   - The working year.
+///   - The Stocks data of year.
+/// This function must be called before to read and write tables.
+/// If the operation fails, returns a message of error. Otherwise retuns "".
+/// \s -> s
+setInitialData = \year -> {
+  yearV! = year;
+  yearDir = file.cat(cts.dataPath, [year]);
+
+  if (!file.exists(cts.stocksTbPath))
+    return IIf(II("Stocks file '%0' not found"), [cts.stocksTbPath]);
+  StocksTb = js.r(file.read(cts.stocksTbPath));
+  YearDataOp = arr.find(StocksTb, \E -> return E[0] == year;);
+  if (!YearDataOp)
+    return IIf(II("Year %0 not found in %1"), [year, cts.stocksTbPath]);
+  , YearData = YearDataOp!;
+  , StockAnns = YearData;
+  Anns = ann.fromStocks(StockAnns);
+
+  if (!file.exists(yearDir)) { // Year data initialization
+    file.mkdir(yearDir);
+    stocksTb.write(year, Anns); // Write data of stocks
+    additionsTb.init(year);
+    correctionsTb.init(year);
+    fakeCosTb.init(year);
+    aerrorsTb.init(year);
+  }
+
+  if (Anns != stocksTb.read(year))
+    return IIf(
+        II("Annotations of 'Stocks' and 'irpfstocks' of year %0 are different"),
+        [year]
+      );
+
+  annsV! = Anns;
+
+  return "";
+};
+
+/// Update companies data. Returns {nick:data}.
+/// \ -> {<coData>.}
+update = \ -> {
+  :arr Adds = additionsTb.read(yearV!);
+  :arr Crrs = correctionsTb.read(yearV!);
+  :arr FakeCos = fakeCosTb.read(yearV!);
+  :arr Errors = aerrorsTb.read(yearV!);
+  NewCrrs = []; // [<crr>.]
+
+  As = {}; // {[<ann>.]} :: {nick:[annotation]}
+  for (:ann a = annsV!) {
+    nick = a.nick;
+    if (As.hasKey(nick)) arr.push(As[nick], a);
+    else As.put(nick, [a]);
+  }
+
+  Rs = {}; // {<coData>.} :: {nick:data}
+  for (nick, :arr Anns = As) {
+    Anns.sort(\:ann a1, :ann a2 -> return a1.date < a2.date;);
+
+    // Global values.
+    Pf = [0, 0.0]; // [i, f] :: [stocks, totalValue]
+    tttransV = [0.0];
+    ttacqV = [0.0];
+    ttprofitsV = [0.0];
+    ttlossesV = [0.0];
+
+    Transmissions = []; // [<trans>.];
+
+    Tanns = []; // [<coAnn>.]
+    for (:ann a = Anns) {
+      if (a.isSale) {
+        price = Pf[1] / math.itof(Pf[0]);
+        acqV = [math.itof(a.stocks) * price];
+        transV = [a.cash];
+        Pf[0] -= a.stocks;
+        Pf[1] -= acqV!;
+        Tanns.push(coAnn.fromAnnotation(a));
+
+        cOp = Crrs.find(\:crr c -> return c.id == a.id;);
+        if (!!cOp) {
+          :crr c = cOp!;
+          NewCrrs.push(c);
+          Tanns.push(coAnn.fromCorrection(c, a.date));
+
+          cprice = math.itof(c.stocks) * price;
+          acqV! += cprice;
+          transV! += c.cash;
+          Pf[0] -= c.stocks;
+          Pf[1] -= cprice;
+        }
+
+        profits = transV! >= acqV! ? transV! - acqV! : 0.0;
+        losses = transV! < acqV! ? acqV! - transV! : 0.0;
+
+        Transmissions.push(trans.new(
+          false, a.date, Tanns.copy(), Pf[0], transV!, acqV!, profits, losses, ""
+        ));
+        tttransV! += transV!;
+        ttacqV! += acqV!;
+        ttprofitsV! += profits;
+        ttlossesV! += losses;
+
+        Tanns.clear();
+      } else {
+        Pf[0] += a.stocks;
+        Pf[1] += a.cash;
+        Tanns.push(coAnn.fromAnnotation(a));
+
+        cOp = Crrs.find(\:crr c -> return c.id == a.id;);
+        if (!!cOp) {
+          :crr c = cOp!;
+          NewCrrs.push(c);
+          Tanns.push(coAnn.fromCorrection(c, a.date));
+
+          Pf[0] += c.stocks;
+          Pf[1] += c.cash;
+        }
+      }
+    }
+
+    // Insert Additions.
+    Transmissions2 = []; // [<trans>.];
+    Adds2 = Adds.filter(\:add a -> return a.nick == nick;);
+    Adds2.sort(\:add a1, :add a2 -> return a1.date < a2.date;);
+    sz = Adds2.size();
+    iV = [0];
+    for (:trans t = Transmissions) {
+      while (iV! < sz) {
+        :add ad = Adds2[iV!];
+        if (t.date > ad.date) {
+          Transmissions2.push(trans.new(
+            true, ad.date, [], ad.stocks, ad.transmission, ad.acquisition,
+            ad.profits, ad.losses, ad.cause
+          ));
+          Pf[0] += ad.stocks;
+          Pf[1] += ad.acquisition;
+          tttransV! += ad.transmission;
+          ttacqV! += ad.acquisition;
+          ttprofitsV! += ad.profits;
+          ttlossesV! += ad.losses;
+
+          iV! += 1;
+        } else {
+          break;
+        }
+      }
+      Transmissions2.push(t);
+    }
+    for (i = iV! : sz) {
+      :add ad = Adds2[iV!];
+      Transmissions2.push(trans.new(
+        true, ad.date, [], ad.stocks, ad.transmission, ad.acquisition,
+        ad.profits, ad.losses, ad.cause
+      ));
+      Pf[0] += ad.stocks;
+      Pf[1] += ad.acquisition;
+      tttransV! += ad.transmission;
+      ttacqV! += ad.acquisition;
+      ttprofitsV! += ad.profits;
+      ttlossesV! += ad.losses;
+    }
+
+    errorOp = Errors.find(\:aerror e -> return e.nick == nick;);
+    Rs.put(nick, coData.new(
+      Transmissions2, Pf[0], tttransV!, ttacqV!, ttprofitsV!, ttlossesV!,
+      !errorOp ? II("No checked") : errorOp![aerror.cause]
+    ));
+  }
+
+  NewFakeCos = []; // [<fakeCo>.]
+  for (:fakeCo fc = FakeCos) if (!Rs.hasKey(fc.nick)) {
+    Rs.put(fc.nick, fc.data);
+    NewFakeCos.push(fc);
+  }
+
+  if (NewCrrs.size() != Crrs.size())
+    correctionsTb.write(yearV!, NewCrrs);
+  if (NewFakeCos.size() != FakeCos.size())
+    fakeCosTb.write(yearV!, NewFakeCos);
+
+  return Rs;
+};

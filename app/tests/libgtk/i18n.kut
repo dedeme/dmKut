@@ -1,0 +1,46 @@
+// Generate by kutI18n. Don't modify
+
+/// Internationalization management.
+
+esDic = {
+  "Accept": "Aceptar",
+  "Alert": "Alerta",
+  "Cancel": "Cancelar",
+  "Confirm": "Confirmación",
+  "Input": "Entrada"
+};
+/// \-> ()
+es = \-> Lang! = "es";;
+
+enDic = {
+  "Accept": "Accept",
+  "Cancel": "Cancel",
+  "Confirm": "Confirm",
+  "Input": "Input"
+};
+/// \-> ()
+en = \-> Lang! = "en";;
+
+//: \s -> {s.}
+dicByKey = \s -> return switch (s) {
+  "es": esDic;
+  "en": enDic;
+  default: "Unreachable";
+};;
+
+Lang = ["es"];
+/// \-> s
+getLang = \-> return Lang!;;
+
+/// \s -> s
+tlt = \s -> {
+  T = dic.get(dicByKey(Lang!), s);
+  return !T ? s : T!;
+};
+
+/// \s, [s.] -> s
+fmt = \tp, Rpls -> {
+  R = [tp];
+  for (i = 0:arr.size(Rpls)) R! = str.replace(R!, "%" + sys.toStr(i), Rpls[i]);
+  return R!;
+};

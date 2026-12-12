@@ -1,0 +1,55 @@
+// Copyright 28-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Dialogs used by application.
+
+import "libgtk/dialogs";
+import "libdm/okwe";
+import "i18n";
+
+II = i18n.tlt;
+overlayV = [[]];
+
+/// Initializes dialogs.
+/// \<wg> -> ()
+init = \overlay -> {
+  overlayV! = overlay;
+  dialogs.setTexts(
+    II("Accept"),
+    II("Cancel")
+  );
+};
+
+/// Alert dialog.
+/// \s, \->() -> ()
+wait = \tx, fn -> dialogs.wait(overlayV!, tx, fn);;
+
+/// Alert dialog.
+/// \s, \->() -> ()
+alert = \tx, fn -> dialogs.alert(overlayV!, tx, fn);;
+
+/// Confirm dialog.
+/// \s, \b->() -> ()
+confirm = \tx, fn -> dialogs.confirm(overlayV!, tx, fn);;
+
+/// Shows result information and execute function.
+///   rsRs   : Result type [[value],[warnings]] o [[],[error]].
+///   fnOk   : Function to run after check 'rsRs' if there is no error. Its
+///            unique argument is the 'value' of 'rsRs'.
+///   fnError: Function to run after check 'rsRs' if there is some error.
+/// \ <okwe>, \*->(), \->() -> ()
+rsInfo = \:okwe rsRs, fnOk, fnError -> {
+  vOp = rsRs.vOp;
+  We = rsRs.We;
+  Ls = []; // [s.]
+  if (!vOp) {
+    Ls.push("<b>" + II("Error") + "</b>:\n");
+    Ls.push(We[0]);
+  } else if (!!We) {
+    Ls.push("<b>" + II("Warnings") + "</b>:\n");
+    for (w = We) Ls.push(w);
+  }
+
+  if (!Ls) fnOk(vOp!);
+  else alert(Ls.join("\n"), fnError);
+};

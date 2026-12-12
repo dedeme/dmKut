@@ -1,0 +1,34 @@
+// Copyright 11-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Corrections table.
+
+import "cts";
+import "data/crr";
+
+// \s -> s
+fpath = \year -> return file.cat(cts.dataPath, [year, "crr.tb"]);;
+
+/// Initializes table.
+/// \s -> ()
+init = \year -> if (!file.exists(fpath(year))) write(year, []);;
+
+/// Reads table.
+/// \s -> [<crr>.]
+read = \year -> return arr.map(js.r(file.read(fpath(year))), crr.fromJs);;
+
+/// Writes table.
+/// \s, [<crr>.] -> ()
+write = \year, tb -> file.write(fpath(year), js.w(tb));;
+
+/// Updates table.
+///   year  : Year of data.
+///   id    : Identifier of nnotation to update.
+///   c     : New correction. If c.cause == "", the correction will be removed.
+/// \s, i, [<crr>] -> ()
+update = \year, id, :crr c -> {
+  :arr Tb = read(year);
+  Tb.filterIn(\:crr c -> return c.id != id;);
+  if (c.cause != "") Tb.push(c);
+  write(year, Tb);
+};

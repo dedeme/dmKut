@@ -1,0 +1,11 @@
+// Copyright 26-Apr-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Month account annotation.
+
+/// Constructor.
+///   month  : Annotation date type YYYYMM.
+///   placeOp: Annotation description.
+///   amount : Annotation amount.
+/// \s,([s]|[]),f -> <monthAnn>
+new : month, placeOp, amount;

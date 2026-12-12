@@ -1,0 +1,78 @@
+// Copyright 14-Apr-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "libgtk/gtkApplication";
+import "libgtk/wg";
+
+app = gtkApplication.new("kut.libgtk.checkButton");
+
+app.run(\-> {
+  wg.setCss("""
+    """);
+
+  c1 = wg
+    .newCheckButton()
+    .halign("left")
+    .text("ALL")
+  ;
+  c2 = wg
+    .newCheckButton()
+    .halign("left")
+    .text("Op 1")
+  ;
+  c3 = wg
+    .newCheckButton()
+    .halign("left")
+    .text("Op 2")
+  ;
+  lockV = [false];
+  c1.on(wg.click, \ -> {
+    if (lockV!) return;
+    switch (c1.getValue()) {
+      2 : c1.value(0);
+      1 : {
+        c2.value(1);
+        c3.value(1);
+      }
+      default: {
+        c2.value(0);
+        c3.value(0);
+      }
+    }
+  });
+  setC1 = \ -> {
+    lockV! = true;
+    if (c2.getValue() == c3.getValue()) {
+      c1.value(c2.getValue());
+    } else {
+      c1.value(2);
+    }
+    lockV! = false;
+  };
+  c2.on(wg.click, setC1);
+  c3.on(wg.click, setC1);
+
+  g1 = wg
+    .newCheckButton()
+    .halign("left")
+    .text("Group 1")
+    .value(1)
+  ;
+  g2 = wg
+    .newCheckButton()
+    .halign("left")
+    .text("Group 2")
+    .group(g1)
+  ;
+
+  wg
+    .newWindow(app)
+    .text("Entry")
+    .size(400, 200)
+    .add(wg.newBoxv().adds([c1, c2, c3, g1, g2]))
+    .present()
+  ;
+});
+
+app.close();
+

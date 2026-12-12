@@ -1,0 +1,11 @@
+// Copyright 19-Dec-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// <dday> data definition.
+
+/// Constructor.
+///   date  : Diet date in format YYYYMMDD.
+///   Lunch : Launch menu. It is an array of 'meal.id's.
+///   Dinner: Dinner menu. It is an array of 'meal.id's.
+/// \s,[s.],[s.] -> <dday>
+new : date, Lunch, Dinner;

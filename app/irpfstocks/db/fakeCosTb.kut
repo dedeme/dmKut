@@ -1,0 +1,22 @@
+// Copyright 14-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Fake companies table.
+
+import "cts";
+import "data/fakeCo";
+
+// \s -> s
+fpath = \year -> return file.cat(cts.dataPath, [year, "fakeCos.tb"]);;
+
+/// Initializes table.
+/// \s -> ()
+init = \year -> if (!file.exists(fpath(year))) write(year, []);;
+
+/// Reads table.
+/// \s -> [<fakeCo>.]
+read = \year -> return arr.map(js.r(file.read(fpath(year))), fakeCo.fromJs);;
+
+/// Writes table.
+/// \s, [<fakeCo>.] -> ()
+write = \year, tb -> file.write(fpath(year), js.w(tb));;

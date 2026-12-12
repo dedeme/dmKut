@@ -1,0 +1,88 @@
+// Copyright 04-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Disk data definition.
+
+import "part";
+
+/// Constructor.
+///   name      : Disk name (e.g.: "sda").
+///   size      : Text with partition size (e.g.: "475,5G").
+///   partitions: Disk partitions.
+/// \s,s,[<part>.] -> <disk>
+new : name, size, Partitions;
+
+/// Constructor from an array of type [
+///   "sda      8:0    0 476,9G  0 disk",
+///   "├─sda1   8:1    0   512M  0 part /boot/efi",
+///   "├─sda2   8:2    0 475,5G  0 part /",
+///   "└─sda3   8:3    0   976M  0 part [SWAP]",
+///   "sdb      8:16   0   3,6T  0 disk",
+///   "├─sdb1   8:17   0   128M  0 part",
+///   "└─sdb2   8:18   0   3,6T  0 part /media/deme/EXTERNAL_USB"
+/// ].
+/// Returns [firsDiskFound, RestOfEntries, error]. If there is an error
+/// returns [[], [], error]. Otherwise 'error' is "".
+/// \[s.] -> [<disk>, [s.], s]
+fromArr = \:arr Entries -> {
+  e = Entries.shift();
+  :arr L0Split = str.split(regex.replace(e, "\\s+", " "), " ");
+  if (L0Split.size() < 4)
+    return [[], [], "'" + e + "': Wrong disk entry"];
+  name = L0Split[0];
+  if (!str.starts(name, "sd"))
+    return [[], [], "Disk name '" + name + "' does not start with 'sd'"];
+  size = L0Split[3];
+
+  Parts = []; // [<part>.]
+  while () {
+    if (!Entries) return [[], [], "Unexpected end of Entries"];
+    Runes = str.toRunes(Entries.shift());
+    left = str.fromRunes(Runes[:2]);
+    right = str.fromRunes(Runes[2:]);
+    switch (left) {
+      "├─", "└─": {
+        partition, ok = part.fromStr(right);
+        if (!ok) return [[], [], partition];
+        Parts.push(partition);
+        if (left == "└─") break;
+      }
+      default: return [
+          [], [], "Entry '" + e + "' does not start with '├─' nor '└─'"
+        ];
+    }
+  }
+
+  return [new(name, size, Parts), Entries, ""];
+};
+
+/// Returns "" if every disk of expected is in actual. (It does not check
+/// partitions nor mount points).
+/// If an error happens, a message is returned.
+/// \[<disk>.], [<disk>.] -> s
+check = \Expected, :arr Actual -> {
+  for (dEx = Expected) {
+    dAcOp = Actual.find(\d -> return dEx[name] == d[name];);
+    if (!dAcOp) return dEx[name] + " not found";
+    dAc = dAcOp!;
+    if (dEx[size] != dAc[size])
+      return str.fmt(
+        "Expected %v of size %v. Found size %v",
+        [dEx[name], dEx[size], dAc[size]]
+      );
+  }
+  return "";
+};
+
+/// Returns partition data from 'Disks'.
+///   Disks: Array of disks of equals type as the returned for cmd.disks().
+///   partition: Partition name (e.g.: sdb1)
+/// \[<disk>.], s -> ([<part>]|[])
+findPartition = \:arr Disks, partition -> {
+  dskOp = Disks.find(\d -> return d[name] == partition[:3];);
+  if (!dskOp) return [];
+  dsk = dskOp!;
+  pOp = arr.find(dsk[Partitions], \:part p -> return p.name == partition;);
+  if (!pOp) return [];
+  return [pOp!];
+};

@@ -1,0 +1,90 @@
+// Copyright 04-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Read text from a line.
+
+import "wg";
+import "win";
+import "cc";
+
+/// Read text from a line.
+/// Returns [lastKey, line], where lastKey is: cc.esc, cc.enter, cc.f12 or
+/// cc.f1 to cc.f9
+///   tx : Initial text.
+///   Fns: Escape functions (f1 ...). They work equals to cc.esc, returning
+///        if code in 'lastKey'.
+/// \s, [s.] -> [s, s]
+run = \tx, :arr Fns -> {
+  w = win.getSize()[0] - 1;
+  :arr bf = str.toRunes(tx);
+  iV = [0];
+  isInsV = [true];
+  sys.print(cc.wcur1);
+  pV = [0];
+  while () {
+    if (iV! < pV!) pV! = iV!;
+    if (iV! >= pV! + w) pV! = iV! - w + 1;
+    lstart = pV!;
+    lend = lstart + w;
+    cursor = iV! - pV! + 1;
+    sys.print("\u001b[2K\u000d" + str.fromRunes(bf)[lstart:lend]);
+    sys.print("\u001b[" + math.itos(cursor) + "G");
+
+    sys.sleep(-1);
+    :str ch = sys.readChar();
+
+    if (ch.len() == 0) continue;
+    bs = bytes.fromStr(ch);
+    b0 = bs.get(0);
+    switch (b0) {
+      27: {
+        if (bs.size() == 1) {
+          sys.print("\u001b[2K\u000d" + cc.wcur3);
+          return [cc.esc, tx];
+        }
+        switch (ch) {
+          cc.left: if (iV! > 0) iV! -= 1;
+          cc.right: if (iV! < bf.size()) iV! +=1;
+          cc.home: iV! = 0;
+          cc.end: iV! = bf.size();
+          cc.pgup: iV! = pV!;
+          cc.pgdn: {
+            i = pV! + w - 1;
+            iV! = (i > bf.size()) ? bf.size() : i;
+          }
+          cc.del: if (iV! < bf.size()) bf.remove(iV!);
+          cc.ins: {
+            isInsV! = !isInsV!;
+            if (isInsV!) sys.print(cc.wcur1);
+            else sys.print(cc.wcur2);
+          }
+          default: if (Fns.any(\f -> return f == ch;)) {
+              sys.print("\u001b[2K\u000d" + cc.wcur3);
+              return [ch, tx];
+            }
+        }
+      }
+      10: {
+        sys.print("\u001b[2K\u000d" + cc.wcur3);
+        return [cc.enter, str.fromRunes(bf)];
+      }
+      127: {
+        if (iV! > 0) {
+          iV! -= 1;
+          bf.remove(iV!);
+        }
+      }
+      8: {
+        bf.clear();
+        iV! = 0;
+      }
+      default: {
+        rs = str.toRunes(ch);
+        if (b0 < 32) continue;
+        if (isInsV! | iV! == bf.size()) bf.insert(iV!, rs[0]);
+        else bf[iV!] = rs[0];
+        iV! += 1;
+      }
+    }
+  }
+};

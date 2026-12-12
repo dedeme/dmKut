@@ -1,0 +1,63 @@
+tx = "His ID <B>card</B>: 234-34-SÑZ. His e-mail: pepe@yahoo.es. His moron: çañón.";
+tx2 = "His ID <Bom>card</B>: 234-34-SÑZ.";
+
+sys.test(
+  regex.matches(tx, """[^ ]+:"""),
+  ["His ID ", "<B>card</B>:", " 234-34-SÑZ. His ", "e-mail:", " pepe@yahoo.es. His ", "moron:", " çañón."]
+);
+sys.test(
+  regex.replace(tx, """[^ ]+:""", "xxx"),
+  "His ID xxx 234-34-SÑZ. His xxx pepe@yahoo.es. His xxx çañón."
+);
+sys.test(
+  regex.replacef(tx, """[^ ]+:""", str.toUpper),
+  "His ID <B>CARD</B>: 234-34-SÑZ. His E-MAIL: pepe@yahoo.es. His MORON: çañón."
+);
+
+sys.test(
+  regex.matches(tx, """[[:digit:]]+-[0-9]+-[[:alpha:]ñÑ]+"""),
+  ["His ID <B>card</B>: ", "234-34-SÑZ", ". His e-mail: pepe@yahoo.es. His moron: çañón."]
+);
+
+sys.test(
+  regex.matches(tx, """[[:alpha:]]+@[[:alpha:]]+\.[[:alpha:]]+"""),
+  ["His ID <B>card</B>: 234-34-SÑZ. His e-mail: ", "pepe@yahoo.es", ". His moron: çañón."]
+);
+
+sys.test(
+  regex.matches(tx, """H"""),
+  ["", "H", "is ID <B>card</B>: 234-34-SÑZ. ", "H", "is e-mail: pepe@yahoo.es. ", "H", "is moron: çañón."]
+);
+
+sys.test(
+  arr.reduce(regex.matches(tx, """H"""), [[], 1],
+    \R, e -> return [R[1]%2 == 0 ? R[0]+[e] : R[0], R[1] + 1];
+  )[0],
+  ["H", "H", "H"]
+);
+
+sys.test(
+  arr.reduce(regex.matches(tx, """[^ ]+:"""), [[], 1],
+    \R, e -> return [R[1]%2 == 0 ? R[0]+[e] : R[0], R[1] + 1];
+  )[0],
+  ["<B>card</B>:", "e-mail:", "moron:"]
+);
+
+sys.test(
+  regex.matches(tx, """<([[:alpha:]][[:alpha:]]*)>.*</\1>"""),
+  ["His ID ", "<B>card</B>", ": 234-34-SÑZ. His e-mail: pepe@yahoo.es. His moron: çañón."]
+);
+
+// HTML
+
+// ok: It does not match anything. (with \b)
+sys.test(
+  regex.matches(tx2, """<([[:alpha:]][[:alpha:]]*)\b[^>]*>.*</\1>"""),
+  ["His ID <Bom>card</B>: 234-34-SÑZ."]
+);
+
+// fail: Wrong positive (without \b)
+sys.test(
+  regex.matches(tx2, """<([[:alpha:]][[:alpha:]]*)[^>]*>.*</\1>"""),
+  ["His ID ", "<Bom>card</B>", ": 234-34-SÑZ."]
+);

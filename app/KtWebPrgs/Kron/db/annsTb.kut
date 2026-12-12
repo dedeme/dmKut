@@ -1,0 +1,21 @@
+// Copyright 27-Apr-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Annotations table.
+
+import "cts";
+import "data/ann";
+
+fpath = file.cat(cts.dataPath, ["anns.tb"]);
+
+/// Initializes table.
+/// \ -> ()
+init = \ -> if (!fpath.exists()) write([]);;
+
+/// Reads table.
+/// \ -> [<ann>.]
+read = \ -> return arr.map(js.r(fpath.read()), ann.fromJs);;
+
+/// Writes table.
+/// \[<ann>.] -> ()
+write = \tb -> fpath.write(js.w(arr.map(tb, ann.toJs)));;

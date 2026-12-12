@@ -1,0 +1,13 @@
+// Copyright 13-Mar-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Configuration data.
+
+/// Returns configutation data.
+///   lang: Applications default language.
+/// \s -> <conf>
+new : lang;
+
+/// Returns the default configuration data.
+/// \ -> <conf>
+newDefault = \-> return new("es");;

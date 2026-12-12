@@ -1,0 +1,67 @@
+// Copyright 04-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Quotes table data
+
+import "libmkt/plmkt";
+
+/// Constructor
+///   Cos   : Company nicks.
+///   Dates : Quotes dates in format YYYYMMDD, from before to after.
+///   Opens : Array of normalized open quotes (without -1).
+///           Its rows match 'dates' and its columns 'cos'.
+///   Closes: Array of normalized close quotes (without -1).
+///           Its rows match 'dates' and its columns 'cos'.
+///   Maxs  : Array of normalized maximum quotes (without -1).
+///           Its rows match 'dates' and its columns 'cos'.
+///   Mins  : Array of normalized minimum quotes (without -1).
+///           Its rows match 'dates' and its columns 'cos'.
+/// \[s.], [s.], [[f.].], [[f.].], [[f.].], [[f.].] -> <quotes>
+new : Cos, Dates, Opens, Closes, Maxs, Mins;
+
+/// Converter
+/// \<cquotes> -> <quotes>
+fromCquotes = \cqts ->
+  return plmkt.exec("libmkt_quotes_from_cquotes", [cqts]);;
+
+/// Returns the index of one company from its nick, or -1 if nick is not found.
+/// \<quotes>, s -> i
+companyIndex = \qs, nick ->
+  return arr.index(qs[Cos], \c -> return c == nick;);;
+
+/// Extracts data of the company with index 'coIx'.
+///   qs: All the quotes.
+///   coIx: Index in qs.Cos of the company to extract.
+/// \<quotes>, i -> <quotes>
+getSingle = \qs, coIx -> {
+  Ds = qs[Dates];
+  rows = arr.size(Ds);
+  :arr AllOpens = qs[Opens];
+  :arr AllCloses = qs[Closes];
+  :arr AllMaxs = qs[Maxs];
+  :arr AllMins = qs[Mins];
+
+  :arr Opens1 = arr.new([0.0], rows);
+  :arr Closes1 = arr.new([0.0], rows);
+  :arr Maxs1 = arr.new([0.0], rows);
+  :arr Mins1 = arr.new([0.0], rows);
+  if (arr.size(AllOpens[0]) <= coIx)
+    sys.throw(str.fmt(
+      "Companies number (%v) <= %v", [arr.size(AllOpens[0]), coIx]
+    ));
+  for (r = 0:rows) {
+    Opens1[r] = [AllOpens[r][coIx]];
+    Closes1[r] = [AllCloses[r][coIx]];
+    Maxs1[r] = [AllMaxs[r][coIx]];
+    Mins1[r] = [AllMins[r][coIx]];
+  }
+  return new([qs[Cos][coIx]], Ds, Opens1, Closes1, Maxs1, Mins1);
+};
+
+/// Reads <quotes> reading from 'dpath'.
+///   dpath : Directory with files 'NICK'.tb.
+///   cos   : Nicks of companies to read.
+/// \s, [s.] -> <quotes>
+read = \dpath, :arr Cos ->
+  return plmkt.exec("libmkt_quotes_read", [dpath, Cos]);;
+

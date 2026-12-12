@@ -1,0 +1,51 @@
+// Copyright 05-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Constants.
+
+import "libKtWeb/global";
+import "libdisk/disk";
+import "libdisk/part";
+
+/// Application name.
+/// s
+appName = "Disks";
+/// Application version.
+/// s
+version = "202604";
+/// Application path.
+/// s
+appPath = file.cat(global.root, ["prgs", appName, "kut"]);
+/// Application data directory.
+/// s
+dataPath = file.cat(global.cgiRoot, [appName, "data"]);
+/// Main disk
+/// <disk>
+mainDisk = disk.new(
+    "sda",
+    "476,9G",
+    [ part.new(
+        "sda1",
+        "512M",
+        ["/boot/efi"]
+      ),
+      part.new(
+        "sda2",
+        "475,5G",
+        ["/"]
+      ),
+      part.new(
+        "sda3",
+        "976M",
+        ["[SWAP]"]
+      )
+    ]
+  );
+/// Mount points.
+/// [s.]
+Paths = [
+  "/media/deme/EXTERNAL_USB",
+  "/media/deme/Elements",
+  "/media/deme/Verbatim-Red",
+  "/media/deme/Verbatim-Yellow"
+];

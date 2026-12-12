@@ -1,0 +1,30 @@
+// Copyright 06-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "libmkt/plmkt";
+import "libmkt/models";
+import "libmkt/model";
+import "libmkt/quotes";
+import "extDb/quotesDb";
+import "data/simParams";
+
+/// Returns
+///   {}
+/// \s -> s
+run = \Rq -> {
+  kf = js.rs(Rq\kf);
+  qts = quotesDb.readC();
+  :arr List = models.list();
+  List.sort(\:model m1, :model m2 -> return m1.id < m2.id;);
+
+  :file f = file.wopen(kf);
+  for (:model md = List) {
+    mdId = md.id;
+    Params = simParams.paramBases(mdId);
+    rfs = js.w(model.refs(md, qts, Params));
+    f.writeText(mdId + ":" + rfs + "\n");
+  }
+  f.close();
+
+  return {};
+};

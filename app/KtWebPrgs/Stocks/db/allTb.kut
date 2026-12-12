@@ -1,0 +1,28 @@
+// Copyright 26-Apr-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// All data table.
+///
+/// Table structure:
+///   All -> {<year>} :: {year: YearData}
+///   YearData -> [n,[<ann>.]] ::
+///               [nexId, Annotations]>]
+///   Annotations -> [n,b,n,s,n,n,n] ::
+///                  [id, isSell, date, nick, stocks, price, cash]
+
+import "cts";
+
+fpath = file.cat(cts.dataPath, ["all.tb"]);
+
+/// Initializes table.
+/// \ -> ()
+init = \ -> if (!fpath.exists()) writeJs("[]");;
+
+/// Reads table as JSON string.
+/// \ -> s
+readJs = \ -> return fpath.read();;
+
+/// Writes table as JSON string.
+/// \s -> ()
+writeJs = \s -> fpath.write(s);;
+

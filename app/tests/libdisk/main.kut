@@ -1,0 +1,179 @@
+// Copyright 04-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Program entry
+
+import "libdisk/cmd";
+import "libdisk/disk";
+import "libdisk/part";
+
+// LISTS ----------------------------------------------------------------------
+
+
+
+ActualDisks0, ok0 = cmd.disks();
+if (!ok0) sys.throw(ActualDisks0);
+cmd.mountIf(ActualDisks0, "sdb2");
+cmd.mountIf(ActualDisks0, "sdc1");
+cmd.mountIf(ActualDisks0, "sdd1");
+cmd.mountIf(ActualDisks0, "sde1");
+
+ActualDisks, ok = cmd.disks();
+if (!ok) sys.throw(ActualDisks);
+
+{
+  ActualParts =
+    arr.reduce(ActualDisks, [], \r, :disk d -> return r + d.Partitions;);
+
+  DisksOk = [
+    disk.new("sda", "476,9G", [
+      part.new("sda1", "512M", "/boot/efi"),
+      part.new("sda2", "475,5G", "/"),
+      part.new("sda3", "876M", "[SWAP]")
+    ]),
+    disk.new("sdb", "3,6T", [
+      part.new("sdb2", "475,5G", "/media/deme/EXTERNAL_USB")
+    ]),
+    disk.new("sdc", "465,8G", [
+      part.new("sdc1", "465,8G", "/media/deme/EXTERNAL_USB")
+    ]),
+    disk.new("sdd", "2,7T", [
+      part.new("sdd1", "2,7T", "/media/deme/EXTERNAL_USB")
+    ]),
+    disk.new("sde", "465,8G", [
+      part.new("sde1", "464,8G", "/media/deme/EXTERNAL_USB")
+    ])
+  ];
+  sys.test(disk.check(DisksOk, ActualDisks), "");
+
+  DisksF1 = [
+    disk.new("sda", "476,9G", [
+      part.new("sda1", "512M", "/boot/efi"),
+      part.new("sda2", "475,5G", "/"),
+      part.new("sda3", "876M", "[SWAP]")
+    ]),
+    disk.new("sdc", "3,6T", [
+      part.new("sdb2", "475,5G", "/media/deme/EXTERNAL_USB")
+    ])
+  ];
+  sys.test(
+    disk.check(DisksF1, ActualDisks),
+    "Expected sdc of size 3,6T. Found size 465,8G"
+  );
+
+  DisksF2 = [
+    disk.new("sda", "476,9G", [
+      part.new("sda1", "512M", "/boot/efi"),
+      part.new("sda2", "475,5G", "/"),
+      part.new("sda3", "876M", "[SWAP]")
+    ]),
+    disk.new("sdm", "3,6T", [
+      part.new("sdb2", "475,5G", "/media/deme/EXTERNAL_USB")
+    ])
+  ];
+  sys.test(
+    disk.check(DisksF2, ActualDisks),
+    "sdm no found"
+  );
+
+  PartsOk = [
+    part.new("sda1", "512M", ["/boot/efi"]),
+    part.new("sda2", "475,5G", ["/"]),
+    part.new("sda3", "976M", ["[SWAP]"]),
+    part.new("sdb2", "3,6T", ["/media/deme/EXTERNAL_USB"]),
+    part.new("sdc1", "465,8G", ["/media/deme/Verbatim-Red"]),
+    part.new("sdd1", "2,7T", ["/media/deme/Elements"]),
+    part.new("sde1", "464,8G", ["/media/deme/Verbatim-Yellow"])
+  ];
+  sys.test(
+    part.check(PartsOk, ActualParts),
+    ""
+  );
+
+  PartsF1 = [
+    part.new("sda1", "512M", "/boot/efi"),
+    part.new("sda2", "475,5G", "/"),
+    part.new("sda3", "976M", "[SWAP]"),
+    part.new("sdb2", "475,5G", "/media/deme/EXTERNAL_USB")
+  ];
+  sys.test(
+    part.check(PartsF1, ActualParts),
+    "Expected sdb2 of size 475,5G. Found size 3,6T"
+  );
+
+  PartsF2 = [
+    part.new("sda1", "512M", "/boot/efi"),
+    part.new("sda2", "475,5G", "/"),
+    part.new("sda3", "976M", "[SWAP]"),
+    part.new("sdb22", "475,5G", "/media/deme/EXTERNAL_USB")
+  ];
+  sys.test(
+    part.check(PartsF2, ActualParts),
+    "sdb22 no found"
+  );
+
+  sys.test(
+    part.checkMount(PartsOk, ActualParts),
+    ""
+  );
+
+  PartsF11 = [
+    part.new("sda1", "512M", ["/boot/efi"]),
+    part.new("sda2", "475,5G", ["/"]),
+    part.new("sda3", "976M", ["[SWAP]"]),
+    part.new("sdb2", "475,5G", ["/media/deme/EXTERNAL_USB"])
+  ];
+  sys.test(
+    part.checkMount(PartsF11, ActualParts),
+    "Expected sdb2 of size 475,5G. Found size 3,6T"
+  );
+
+  PartsF12 = [
+    part.new("sda1", "512M", ["/boot/efi"]),
+    part.new("sda2", "475,5G", ["/"]),
+    part.new("sda3", "976M", ["[SWAP]"]),
+    part.new("sdb22", "475,5G", [])
+  ];
+  sys.test(
+    part.checkMount(PartsF12, ActualParts),
+    "sdb22 no found"
+  );
+
+  PartsF13 = [
+    part.new("sda1", "512M", ["/boot/efi"]),
+    part.new("sda2", "475,5G", ["/"]),
+    part.new("sda3", "976M", ["[SWAP]"]),
+    part.new("sdb2", "3,6T", [])
+  ];
+  sys.test(
+    part.checkMount(PartsF13, ActualParts),
+    "Expected sdb2 mount in []. Found mount in [\"/media/deme/EXTERNAL_USB\"]"
+  );
+
+  PartsF14 = [
+    part.new("sda1", "512M", ["/boot/efi"]),
+    part.new("sda2", "475,5G", ["/"]),
+    part.new("sda3", "976M", ["[SWA"]),
+    part.new("sdb2", "3,6T", ["/media/deme/EXTERNAL_USB"])
+  ];
+  sys.test(
+    part.checkMount(PartsF14, ActualParts),
+    "Expected sda3 mount in [\"[SWA\"]. Found mount in [\"[SWAP]\"]"
+  );
+}
+
+// MOUNT AND UNMOUNT ---------------------------------------------------------
+
+{
+  pOp = disk.findPartition(ActualDisks, "sdc1");
+  :part p = pOp!;
+  if (!p.pathOp) {
+    cmd.unmountIf(ActualDisks, p.name);
+    cmd.mount(p.name);
+  }
+  cmd.mountIf(ActualDisks, p.name);
+  sys.test(cmd.unmount(p.name), "");
+  cmd.unmountIf(ActualDisks, p.name);
+  sys.test(cmd.mount(p.name), "");
+  cmd.mountIf(ActualDisks, p.name);
+}

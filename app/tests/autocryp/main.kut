@@ -1,0 +1,41 @@
+// Copyright 19-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Program entry
+
+import "libdm/autocryp";
+
+{
+  path = file.tmp("", "tests-autocryp");
+
+  code1 = autocryp.encode(path, "onekey", "One text");
+  sys.assert(!autocryp.secureEncode(path, "onekeyx", "One text"));
+  tx1 = file.read(path);
+  sys.test(code1, tx1);
+  sys.assert(!autocryp.decode(path, "onekeyx"));
+  plain1 = autocryp.decode(path, "onekey")!;
+  sys.test(plain1, "One text");
+
+  tx2 = file.read(path);
+  sys.assert(tx1 != tx2);
+  plain2 = autocryp.decode(path, "onekey")!;
+  sys.test(plain2, plain1);
+
+  autocryp.secureEncode(path, "onekey", "Other text");
+  sys.test(autocryp.decode(path, "onekey")!, "Other text");
+
+  autocryp.encode(path, "otherkey", "Other text (2)");
+  sys.test(autocryp.decode(path, "otherkey")!, "Other text (2)");
+
+  path.del();
+}
+
+{
+  xk = autocryp.xgenK("onekei", 1000);
+  xc1 = autocryp.xencode(xk, "One text");
+  xt1 = autocryp.xdecode("onekei", xc1);
+  sys.test(xt1, "One text");
+  xc2 = autocryp.xencode(xk, "Ane texx");
+  xt2 = autocryp.xdecode("onekei", xc2);
+  sys.test(xt2, "Ane texx");
+}

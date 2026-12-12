@@ -1,0 +1,17 @@
+// Copyright 28-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Constants.
+
+/// Application name.
+/// s
+appName = "svControl";
+/// Application version.
+/// s
+version = "202604";
+/// Data version.
+/// s
+dataVersion = "202604";
+/// Data path.
+/// s
+dataPath = file.cat(sys.home(), [".dmKutApp", appName]);

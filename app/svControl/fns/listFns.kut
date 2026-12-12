@@ -1,0 +1,42 @@
+// Copyright 27-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Servers list functions.
+
+import "libdm/okwe";
+import "db/serversTb";
+import "data/listMd";
+import "data/serverRc";
+
+/// Returns <okwe>[<listMd>]
+/// \ -> <okwe>
+model = \ -> return [[listMd.new(serversTb.read())], []];;
+
+/// Adds sv to servers table.
+/// \<serverRc> -> ()
+add = \sv -> {
+  Svs = serversTb.read();
+  arr.push(Svs, sv);
+  serversTb.write(Svs);
+};
+
+/// Updates sv in servers table.
+/// \<serverRc>, <serverRc> -> ()
+update = \:serverRc previousSv, :serverRc sv -> {
+  id = previousSv.id;
+  :arr Svs = serversTb.read();
+  ix = Svs.index(\:serverRc s -> return s.id == id;);
+  if (sv.id == previousSv.id) Svs[ix] = sv;
+  else {
+    Svs.remove(ix);
+    Svs.push(sv);
+  }
+  serversTb.write(Svs);
+};
+
+/// Removes server with identifier 'id' in servers table.
+/// \s -> ()
+remove = \id -> {
+  :arr Svs = serversTb.read();
+  serversTb.write(Svs.filter(\:serverRc s -> return s.id != id;));
+};

@@ -1,0 +1,235 @@
+// Copyright 17-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "data/doc";
+import "data/docEntry";
+import "data/dpath";
+import "db";
+import "db/pathsTb";
+
+/// Module reader.
+
+// \s -> [s, s] | []
+takeId = \s -> {
+  ix = str.index(s, "=");
+  if (ix == -1) {
+    ix = str.index(s, ":");
+    if (ix == -1) return [];
+    return [str.rtrim(s[:ix]) + ":", str.ltrim(s[ix + 1:])];
+  }
+  return [str.rtrim(s[:ix]), str.ltrim(s[ix + 1:])];
+};
+
+// Reads documentation with slashes removed.
+// \<file>, [i], [s] -> ([s]|[])
+readDoc = \:file f, nlineV, lastLineV -> {
+  Ls = []; // [s.]
+  // \s -> ()
+  pushLs = \l -> if (l == "///") Ls.push(""); else Ls.push(l[4:]);;
+
+  while () {
+    l = str.trim(lastLineV!);
+    if (l.starts("///")) {
+      pushLs(l);
+      break;
+    }
+
+    lOp = f.readLine();
+    if (!lOp) return [];
+    nlineV! += 1;
+    lastLineV! = lOp!;
+  }
+
+  while () {
+    lOp = f.readLine();
+    if (!lOp) return [];
+    nlineV! += 1;
+    lastLineV! = lOp!;
+
+    l = str.trim(lastLineV!);
+    if (l.starts("///")) {
+      pushLs(l);
+      continue;
+    }
+    break;
+  }
+
+  return [Ls.join("\n")];
+};
+
+// Reads id. If the id is not found, it returns "";
+// \s -> s
+readId = \l -> {
+  // \s -> b
+  isStart = \s -> return (s >= 'a' & s <='z') | (s >= 'A' & s <='Z');;
+  // \s -> b
+  isIn = \s -> return isStart(s) | (s >= '0' & s <='9');;
+
+
+  l = str.ltrim(l);
+  if (!isStart(l[0])) return "";
+  for (i = 1:l.len()) if (!isIn(l[i])) return l[:i];
+  return l;
+};
+
+// Reads code and generate documentation in Doc.
+// \s, <file>, [i], [s], {idoc:s, Inds: [<docEntry>.] ...} -> b
+readCode = \docText, f, nlineV, lastLineV, Doc -> {
+  codeLsV = [""];
+  ttCodeLsV = [""];
+  nline = nlineV!;
+  while () {
+    ttl = str.rtrim(lastLineV!);
+    ixCm = ttl.index("//");
+    :str l = ixCm == -1 ? ttl : str.rtrim(ttl[:ixCm]);
+
+    if (l == "" & codeLsV! == "") return true;
+
+    { // Function ------------------------------------------
+      ix = l.index("->");
+      if (ix != -1) {
+        l2 = l[:ix + 2];
+        c = codeLsV!;
+        ttc = ttCodeLsV!;
+        code = c == "" ? l2 : c + " " + l2;
+        ttcode = ttc == "" ? l2 : ttc + "\n" + l2;
+        name = readId(code);
+        if (name != "")
+          arr.push(
+            Doc\Funs,
+            docEntry.new(name, [], docText, ttcode, nline)
+          );
+        return true;
+      }
+    } // -- NO function
+
+    { // End of statement ----------------------------------
+      ix = l.index(";");
+      if (ix != -1) {
+        l2 = l[:ix + 1];
+        c = codeLsV!;
+        ttc = ttCodeLsV!;
+        code = c == "" ? l2 : c + " " + l2;
+        ttcode = ttc == "" ? l2 : ttc + "\n" + l2;
+
+        code2 = str.trim(code[:-1]);
+        // Enumerations --------------------------
+        if (code2.ends("=") | code2.ends(":")) {
+          lastCh = code2[code2.len() - 1];
+          Names = [];
+          for (e = code2.splitTrim(",")) {
+            if (e == "") return true;
+            Names.push(readId(e));
+          }
+          if (!!Names)
+            arr.push(
+              Doc\Enus,
+              docEntry.new(
+                lastCh + math.itos(nline), Names, docText, ttcode, nline
+              )
+            );
+          return true;
+        } // -- NO enumerations
+
+        { // Variables ---------------------------
+          ix = code2.index("=");
+          if (ix != -1) {
+            :str code3 = code2[:ix];
+            Names = [];
+            for (:str e = code3.splitTrim(",")) {
+              if (e != "") {
+                ix = e.index(" ");
+                name = ix == -1 ? readId(e) : readId(str.ltrim(e[ix + 1:]));
+                if (name != "") Names.push(name);
+              }
+            }
+            if (!!Names)
+              arr.push(
+                Doc\Vals,
+                docEntry.new(Names[0], Names, docText, ttcode, nline)
+              );
+            return true;
+          }
+        } // NO variables ------------------------
+
+        { // Indexed
+          ix = code2.index(":");
+          if (ix != -1) {
+            code2a = str.trim(code2[:ix]);
+            name = readId(code2a);
+            if (name == "") return true;
+            :str code3 = code2[ix + 1:];
+            Names = [];
+            for (:str e = code3.splitTrim(",")) if (e != "")
+              Names.push(readId(e));
+
+            if (!!Names)
+              arr.push(
+                Doc\Inds,
+                docEntry.new(name, Names, docText, ttcode, nline)
+              );
+            return true;
+          }
+        } // No indexed
+
+        return true;
+      }
+    } // -- NO End of statement
+
+    // Adds line to code -----------------------------------
+
+    codeLsV! += codeLsV! == "" ? l : " " + l;
+    ttCodeLsV! += ttCodeLsV! == "" ? ttl : "\n" + ttl;
+
+    lOp = file.readLine(f);
+    if (!lOp) return false;
+    nlineV! += 1;
+    lastLineV! = lOp!;
+  }
+};
+
+/// \s, s -> ([<doc>]|[])
+read = \pack, pt -> {
+  ppathOp = arr.find(pathsTb.read(), \:dpath p -> return p.id == pack;);
+  if (!ppathOp) return [];
+
+  :dpath Ppath = ppathOp!;
+  fpath = file.cat(Ppath.spath, [pt + ".kut"]);
+  if (!fpath.exists()) return [];
+
+  Doc = {
+    idoc: "",
+    Inds: [], // [<docEntry>.]
+    Enus: [], // [<docEntry>.]
+    Funs: [], // [<docEntry>.]
+    Vals: []  // [<docEntry>.]
+  };
+
+  isStartV = [true];
+  nlineV = [0];
+  lastLineV = [""];
+  f = fpath.ropen();
+  while () {
+    lOp = f.readLine();
+    if (!lOp) break;
+
+    nlineV! += 1;
+    lastLineV! = lOp!;
+    dOp = readDoc(f, nlineV, lastLineV);
+    if (!dOp) break;
+    d = dOp!;
+
+    if (isStartV!) {
+      isStartV! = false;
+      Doc\idoc = d;
+    }
+
+    ok = readCode(d, f, nlineV, lastLineV, Doc);
+    if (!ok) break;
+  }
+
+  f.close();
+  return [doc.new(
+    Doc\idoc, Doc\Inds, Doc\Enus, Doc\Funs, Doc\Vals
+  )];
+};

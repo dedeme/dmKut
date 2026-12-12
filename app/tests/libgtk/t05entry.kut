@@ -1,0 +1,78 @@
+// Copyright 14-Apr-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "libgtk/gtkApplication";
+import "libgtk/wg";
+
+app = gtkApplication.new("kut.libgtk.entry");
+
+app.run(\-> {
+  wg.setCss("""
+      .width {
+        min-width: 100px;
+      }
+      .icon {
+        min-width: 32px;
+        min-height: 32px;
+      }
+      .hrule {
+        border-bottom: solid #c9c9c9 1px;
+      }
+    """);
+  file.parent(mFILE).cd();
+
+  lbV = [wg.newLabel()];
+  bx = wg.newBox().add(lbV!);
+
+  e1 = wg
+    .newEntry()
+    .halign("left")
+    .icon(wg.newImage("favicon"), true,
+      "Put <i>here</i>\nand set <i>Previous result</i>")
+  ;
+  e1.on(wg.iconPress, \-> {
+    bx.remove(lbV!);
+    lbV! = wg.newLabel().text(e1.getValue());
+    bx.add(lbV!);
+    e1.value("here");
+  });
+  e2 = wg
+    .newEntry()
+    .css("width")
+    .halign("left")
+    .value("Second")
+  ;
+  e1.on(wg.activate, \ -> e2.focusNoSel(););
+  e2.on(wg.activate, \ -> e1.focus(););
+  view = wg.newBox()
+    .css("hrule")
+    .spacing(0)
+    .add(wg.newLabel().text("Previous result:"))
+    .add(bx)
+  ;
+  p1 = wg
+    .newPassword()
+    .halign("left")
+  ;
+  p2 = wg
+    .newPassword()
+    .halign("left")
+    .withIcon(true)
+  ;
+  p1.on(wg.activate, \ -> p2.focus(););
+  sp = wg
+    .newBox()
+    .add(wg.newLabel().text("text"))
+    .add(wg.newHseparator().hexpand(true))
+  ;
+  wg
+    .newWindow(app)
+    .text("Entry")
+    .size(400, 200)
+    .add(wg.newBoxv().adds([e1, sp, e2, view, p1, p2]))
+    .present()
+  ;
+});
+
+app.close();
+

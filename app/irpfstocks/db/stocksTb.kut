@@ -1,0 +1,18 @@
+// Copyright 11-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// 'irpfstocks' anntations table.
+
+import "cts";
+import "data/ann";
+
+// \s -> s
+fpath = \year -> return file.cat(cts.dataPath, [year, "stocks.tb"]);;
+
+/// Reads table.
+/// \s -> [<ann>.]
+read = \year -> return arr.map(js.r(file.read(fpath(year))), ann.fromJs);;
+
+/// Writes table.
+/// \s, [<ann>.] -> ()
+write = \year, tb -> file.write(fpath(year), js.w(tb));;

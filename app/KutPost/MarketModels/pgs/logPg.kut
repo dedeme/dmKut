@@ -1,0 +1,22 @@
+// Copyright 13-Apr-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Log page.
+
+import "libdm/log";
+import "db";
+
+/// \{s.} -> s
+process = \Rq -> {
+  rq = js.r(Rq\rq);
+  switch (rq) {
+    "getLog": return js.wo({
+        Log: log.readJs()
+      });
+    "resetLog": {
+        log.reset();
+        return "{}";
+      }
+  }
+  sys.throw("Value of rq (" + rq + ") is not valid");
+};

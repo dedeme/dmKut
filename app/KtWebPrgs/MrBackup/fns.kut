@@ -1,0 +1,59 @@
+// Copyright 29-Apr-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Global functions.
+
+import "libdisk/cmd";
+import "libdisk/disk";
+import "libdisk/part";
+import "libdm/log";
+import "cts";
+
+/// Returns 'true' if currently the update process is running.
+/// \ -> b
+isBusy = \ -> {
+  rs, ok = sys.cmd("ps", ["-x"]);
+  if (!ok) {
+    log.error(rs);
+    sys.throw(rs);
+  }
+
+  return arr.any(
+    str.splitTrim(rs, "\n"),
+    \l -> return str.ends(l, cts.psCommand);
+  );
+};
+
+/// Mounts disks unmounted and returns list of previuosly unmounted.
+/// \ -> [s.]
+mountDisks = \ -> {
+  ToUnmounts = []; // [s.]
+  Disks, ok = cmd.disks();
+  :arr Ds = [];
+  if (!ok) log.error("Fail reading external disks");
+  else {
+    Ds.cat(Disks);
+    for (:disk d = Disks) for (:part p = d.Partitions) {
+      name = p.name;
+      :str sz = p.size;
+      if (sz.ends("T") | sz.ends("G")) {
+        if (!p.pathOp) {
+          ToUnmounts.push(name);
+          err = cmd.mount(name);
+          if (err != "") log.error("Fail mounting " + name + ".\n" + err);
+        }
+      }
+    }
+  }
+
+  return ToUnmounts;
+};
+
+/// Unmount disks.
+/// \[s.] -> ()
+unmountDisks = \List -> {
+  for (name = List) {
+    err = cmd.unmount(name);
+    if (err != "") log.error("Fail unmounting " + name + ".\n" + err);
+  }
+};

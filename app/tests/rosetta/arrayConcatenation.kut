@@ -1,0 +1,4 @@
+A = [1, 2, 3];
+B = [4, 5, 6];
+sys.println(sys.toStr(A) + " + " + sys.toStr(B) + " = " + sys.toStr(A + B));
+

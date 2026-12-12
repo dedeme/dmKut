@@ -1,0 +1,86 @@
+// Copyright 14-Dec-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Shops page
+
+import "libKtWeb/rp";
+import "data/meal";
+import "data/dday";
+import "db/mealsTb";
+import "db/ddaysTb";
+import "db";
+import "cts";
+
+/// \{*.} -> s
+process = \Rq -> {
+  switch (Rq\rq) {
+    "idata": {
+      return rp.mk({
+        dbKey: db.readKey(),
+        DDays: ddaysTb.read()[-14:],
+        Meals: mealsTb.read()
+      });
+    }
+    "update": {
+      dbKey = db.checkKey(Rq\dbKey);
+      if (dbKey == "") return rp.mkOutdated();
+
+      lastMonday = \ -> {
+        last = \d -> return time.weekday(d) == 1
+          ? d
+          : last(time.addDays(d, -1))
+        ;;
+
+        return last(time.now());
+      }();
+      :arr DDs = ddaysTb.read();
+      :arr DD14s = DDs[-14:];
+      dayV = [lastMonday];
+      for (i = 0:14) {
+        d = time.toStr(dayV!);
+        if (!DD14s.any(\:dday dd -> return dd.date == d;)) {
+          for (j = i:14) {
+            DDs.push(dday.new(time.toStr(dayV!), [], []));
+            dayV! = time.addDays(dayV!, 1);
+          }
+          break;
+        }
+        dayV! = time.addDays(dayV!, 1);
+      }
+      ddaysTb.write(DDs[-cts.historicDays:]);
+
+      return rp.mk({
+        dbKey: db.readKey(),
+        DDs: DDs[-14:]
+      });
+    }
+    "add": {
+      dbKey = db.checkKey(Rq\dbKey);
+      if (dbKey == "") return rp.mkOutdated();
+
+      date, isLunch, mealId : Rq;
+
+      :arr DDs = ddaysTb.read();
+      :dday dd = DDs.find(\:dday dd -> return dd.date == date;)!;
+      arr.push(isLunch ? dd.Lunch : dd.Dinner, mealId);
+      ddaysTb.write(DDs);
+
+      return rp.mk({ dbKey });
+    }
+    "remove": {
+      dbKey = db.checkKey(Rq\dbKey);
+      if (dbKey == "") return rp.mkOutdated();
+
+      date, isLunch, mealId : Rq;
+
+      :arr DDs = ddaysTb.read();
+      :dday dd = DDs.find(\:dday dd -> return dd.date == date;)!;
+      arr.filterIn(isLunch ? dd.Lunch : dd.Dinner, \m -> return m != mealId;);
+      ddaysTb.write(DDs);
+
+      return rp.mk({ dbKey });
+
+    }
+    default: sys.throw("Value of rq (" + Rq\rq + ") is not valid");
+  }
+};

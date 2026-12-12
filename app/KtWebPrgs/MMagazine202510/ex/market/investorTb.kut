@@ -1,0 +1,14 @@
+// Copyright 11-Jan-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Investor table of Market.
+
+//: s
+path = "/dm/KtWeb/dmcgi/Market/investor.tb";
+
+/// Returns model identifier and parameters of default investor.
+/// \ -> [s, [f.]]
+read = \ -> {
+  Tb = js.r(file.read(path));
+  return Tb[0];
+};

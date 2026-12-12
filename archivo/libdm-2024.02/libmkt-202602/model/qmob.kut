@@ -1,0 +1,58 @@
+// Copyright 06-Apr-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Model Mobil Quantum.
+
+import "libmkt/plmkt";
+import "../model";
+
+/// Returns a new 'qmob' model.
+/// \ -> <model>
+new = \ -> return model.new(
+    "QMOV",
+    "Quantum móvil",
+    ["Salto"],
+    [model.percParam]
+  );;
+
+/// Returns a new [isSold, reference, closes array] of one company,
+/// where:
+/// state -> is true if the company is not in stock.
+/// reference -> is the new company reference.
+/// closes -> Closes used for calculating references.
+///   Ref   : Reference data of previous calculus
+///           ([isSold, reference, closes array]).
+///           'reference' is equals -1 when it is not fixed the initial one.
+///   cl    : Current close.
+///   Params: Model parameters.
+/// \ [b, f, [f.]], f, [f.] -> [b, f, [f.]]
+ref = \Ref, cl, Params -> {
+  gap = Params[0];
+  upGap = 1.0 + gap;
+  downGap = 1.0 - gap;
+
+  isSold = Ref[0];
+  rf = Ref[1];
+  // Cls = Ref[2];
+  if (rf < 0.0) return [false, cl * downGap, []];
+
+  if (isSold) {
+    if (cl > rf) {
+      return [false, cl * downGap, []];
+    } else {
+      newRf = cl * upGap;
+      return [true, newRf > rf ? rf : newRf, []];
+    }
+  } else {
+    if (cl < rf) {
+      return [true, cl * upGap, []];
+    } else {
+      newRf = cl * downGap;
+      return [false, newRf < rf ? rf : newRf, []];
+    }
+  }
+};
+
+/// \<cquotes>, [f.] -> [[f.].]
+refs = \cqts, Params ->
+  return plmkt.exec("libmkt_qmob_refs", [cqts, Params]);;

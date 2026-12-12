@@ -1,0 +1,46 @@
+// Copyright 14-Apr-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "libgtk/gtkApplication";
+import "libgtk/wg";
+import "libgtk/timer";
+import "libgtk/gtkBox";
+
+app = gtkApplication.new("kut.libgtk.comboSpinner");
+
+app.run(\-> {
+  wg.setCss("""
+      .width {
+        min-width: 100px;
+      }
+    """);
+
+  List = ["", "Op A", "Op b"];
+  cb = wg.newCombo(List, 0).css("width").halign("left");
+  lbBox = gtkBox.new();
+  btCombo = wg.newButton()
+    .halign("left")
+    .css("width")
+    .text("Show")
+    .on(
+      wg.click,
+      \ -> {
+        lbBox.set(wg.newSpinner());
+        tm = timer.new(2000);
+        tm.delay(\ -> lbBox.set(
+            wg.newLabel().text("Combo is '" + List[cb.getValue()] + "'")););
+      }
+    )
+  ;
+
+  wg
+    .newWindow(app)
+    .text("Entry")
+    .size(400, 200)
+    .add(wg.newBoxv().adds([cb, btCombo, lbBox.box]))
+    .present()
+  ;
+});
+
+app.close();
+

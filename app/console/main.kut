@@ -1,0 +1,45 @@
+// Copyright 02-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "prgs/integrity/main" : integrityMain;
+import "libtrm/wg";
+import "i18n";
+
+II = i18n.tlt;
+IIf = i18n.fmt;
+
+Args = sys.args();
+if (!!Args) {
+  switch(Args[0]) {
+    "integrity": {
+      integrityMain.run();
+      return;
+    }
+  }
+}
+
+while () {
+  sys.println(wg.win([
+    wg.row("c","",
+      [ wg.title("Console")
+      ]),
+    wg.row("c","",
+      [ wg.menu([
+          ["i", "Integrity (integrity)"],
+          ["", "-"],
+          ["0", II("Exit")]
+        ])
+      ])
+  ]));
+  sys.print("\n: ");
+  e = str.trim(sys.readLine());
+
+  switch (e) {
+    "i": integrityMain.run();
+    "0": break;
+    default: {
+      sys.print(IIf(II("\n'%0' wrong option."), [e]));
+      wg.pressEnter();
+    }
+  }
+}

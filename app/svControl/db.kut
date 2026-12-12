@@ -1,0 +1,25 @@
+// Copyright 28-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Data base management.
+
+import "db/serversTb";
+import "cts";
+
+/// Initializes data base
+/// \ -> ()
+init = \ -> {
+  if (!file.exists(cts.dataPath)) {
+    file.mkdir(cts.dataPath);
+    file.cat(cts.dataPath, ["version.tb"]).write(cts.dataVersion);
+    serversTb.init();
+    return;
+  }
+
+  version = str.trim(file.cat(cts.dataPath, ["version.tb"]).read());
+  if (cts.dataVersion != version)
+    sys.throw(str.fmt(
+      "Wrong data versión (Expected: %v. Found: %v)",
+      [cts.dataVersion, version]
+    ));
+};

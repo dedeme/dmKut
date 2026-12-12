@@ -1,0 +1,71 @@
+// Copyright 24-Oct-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// IPC page.
+
+import "libdm/log";
+import "libKtWeb/rp";
+import "db/ipcTb";
+import "data/ipc/ipcBase";
+import "data/ipc/lastIpc";
+import "ex/ipc/ipcReader";
+import "cts";
+
+/// \{*.} -> s
+process = \Rq -> {
+  switch (Rq\rq) {
+    "idata": {
+      :ipcTb tb = ipcTb.read();
+      :lastIpc ipc = tb.ipc;
+      ipcDateV = [ipc.date];
+
+      if (time.addDays(time.fromStr(ipcDateV! + "01")!, 58) < time.now()) {
+        :arr Ipcs, err = ipcReader.run();
+        if (err != "") {
+          log.error(err);
+          return rp.mk(tb);
+        }
+
+        for (i = 0:Ipcs.size() + 1) {
+          if (i > Ipcs.size()) {
+            log.error("Infinite loop in ipcPg.process");
+            break;
+          }
+          ipcDateV! = incIpcDate(ipcDateV!);
+          ipcOp = Ipcs.find(\:lastIpc i -> return i.date == ipcDateV!;);
+          if (!ipcOp) break;
+          :lastIpc ipc = ipcOp!;
+          {
+            :ipcBase b = tb.mkt;
+            if (ipc.date > b.date) tb.mkt = b.update(ipc.ipc);
+          }
+          {
+            :ipcBase b = tb.fx;
+            if (ipc.date > b.date) tb.fx = b.update(ipc.ipc);
+          }
+          tb.ipc = ipc;
+          ipcTb.write(tb);
+        }
+      }
+
+      return rp.mk(tb);
+    }
+    "update": {
+      isMarket, amount : Rq;
+
+      tb = ipcTb.read();
+      if (isMarket) tb[ipcTb.mkt] = ipcBase.mkBase(amount);
+      else tb[ipcTb.fx] = ipcBase.mkBase(amount);
+      ipcTb.write(tb);
+
+      return rp.mkEmpty();
+    }
+    default: sys.throw("Value of rq (" + Rq\rq + ") is not valid");
+  }
+};
+
+// \s -> s
+incIpcDate = \iDate -> {
+  :time d = time.fromStr(iDate + "01")!;
+  return d.addDays(32).toStr()[:6];
+};

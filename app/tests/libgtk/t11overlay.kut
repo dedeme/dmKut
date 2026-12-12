@@ -1,0 +1,83 @@
+// Copyright 26-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "libgtk/gtkApplication";
+import "libgtk/wg";
+
+app = gtkApplication.new("kut.libgtk.menu");
+
+app.run(\-> {
+  wg.setCss("""
+      .win-padding {
+        padding: 5px;
+      }
+      .padding {
+        padding: 2px;
+      }
+      .fore {
+        border-radius: 5px;
+        border: solid #808080 1px;
+        background-color: #f6f5f4;
+        min-width: 250px;
+      }
+      .border {
+        border-radius: 5px;
+        border: solid #a0a0a0 1px;
+      }
+      .back {
+        background-color: #faf9f8;
+      }
+      .button {
+        min-width: 150px;
+      }
+    """);
+
+  win = wg.newWindow(app);
+
+  over = wg.newOverlay();
+  lounch = wg.newButton()
+    .halign("center")
+    .text("lounch")
+    .on(wg.click, \-> {
+        fore = wg.newBox();
+        fore
+          .hexpand(true)
+          .vexpand(true)
+          .add(wg.newBox()
+            .css("fore")
+            .css("padding")
+            .halign("center")
+            .valign("top")
+            .add(wg.newBoxv()
+              .css("border")
+              .css("back")
+              .css("win-padding")
+              .hexpand(true)
+              .vexpand(true)
+              .add(wg.newLabel()
+                .text("Message"))
+              .add(wg.newButton()
+                .halign("center")
+                .text("Close message")
+                .on(wg.click, \-> over.remove(fore);))))
+        ;
+        over.add(fore);
+      })
+  ;
+
+  win
+    .text("Menus")
+    .size(400, 200)
+    .add(over
+      .set(wg.newBoxv()
+        .add(wg.newLabel().text("Label 1"))
+        .add(wg.newLabel().text("Label 1"))
+        .add(wg.newLabel().text("Label 1"))
+        .add(lounch)))
+    .present()
+  ;
+
+});
+
+app.close();
+

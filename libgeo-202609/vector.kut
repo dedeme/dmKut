@@ -1,0 +1,87 @@
+// Copyright 21-Sep-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Geometric vector management with dimensions [2 <= d <= 4].
+
+/// Constructor from cartesian coordinates (x, y, z, t).
+/// \[f.] -> <vector>
+new = \:arr Coors -> return switch (Coors.size()) {
+    2, 3, 4: Coors;
+    default: sys.throw("Only vectors of 2, 3 or 4 dimensions are allowed");
+  };;
+
+/// Constructor from polar coordinates, where the firs value is the radious
+/// and the others are angles:
+///   - temporal
+///   - azimuthal
+///   - polar
+/// \[f.] -> <vector>
+newPolar = \:arr Coors -> {
+  sin = math.sin;
+  cos = math.cos;
+
+  sz = Coors.size();
+  switch (sz) {
+    2, 3, 4: {
+      r = Coors[0];
+      a0 = Coors[1];
+      if (sz > 2) {
+        a1 = Coors[2];
+        if (sz > 3) {
+          a2 = Coors[3];
+          return [
+              r * sin(a0) * sin(a1) * cos(a2),
+              r * sin(a0) * sin(a1) * sin(a2),
+              r * sin(a0) * cos(a1),
+              r * cos(a0)
+            ];
+        }
+        return [
+            r * sin(a0) * cos(a1),
+            r * sin(a0) * sin(a1),
+            r * cos(a0)
+          ];
+      }
+      return [
+          r * cos(a0),
+          r * sin(a0)
+        ];
+    }
+    default: sys.throw("Only vectors of 2, 3 or 4 dimensions are allowed");
+  }
+};
+
+/// Returns an array with the cartesian coodinates of  'v'
+/// \<vector> -> [f.]
+vcartesian = \v -> return v;;
+
+/// Returns and array whit the polar values.
+/// NOTES:
+///   * See the meaning of angles in 'newPolar'.
+///   * Values for indeterminations by 0s produce 0 radian angles.
+/// \<vector> -> [f.]
+vpolar = \v -> {
+  sqrt = math.sqrt;
+  atan2 = math.atan2;
+
+  sz = arr.size(v);
+  x = v[0];
+  y = v[1];
+  if (sz == 2) {
+    r = sqrt(x * x + y * y);
+    return [ r, atan2(y, x) ];
+  }
+  z = v[2];
+  if (sz == 3) {
+    sum2 = x * x + y * y;
+    sum3 = sum2 + z * z;
+    return [ sqrt(sum3), atan2(sqrt(sum2), z), atan2(y, x) ];
+  }
+  w = v[3];
+  sum2 = x * x + y * y;
+  sum3 = sum2 + z * z;
+  sum4 = sum3 + w * w;
+  return [ sqrt(sum4), atan2(sqrt(sum3), w), atan2(sqrt(sum2), z), atan2(y, x) ];
+};
+
+

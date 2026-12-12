@@ -1,0 +1,29 @@
+// Copyright 01-May-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "art";
+import "db";
+import "cts";
+
+///
+run = \-> {
+  sys.println("t6");
+
+  D1 = [];
+  for (i = 0:9) {
+    L = file.cat(cts.adjustedArchivePath, math.itos(i)]).dir();
+    D1.push(L[math.rndi(arr.size(L))]);
+  }
+  D2 = ["-xxx.jpg", "--xxx.jpg", "---xxx.jpg"];
+  D = D1 + D2;
+
+  :arr Dups = db.duplicates(D);
+  sys.assert(D1.all(
+    \im -> return Dups.any(\im2 -> return im == im2[2:];);
+  ));
+  sys.assert(!D2.any(
+    \im -> return Dups.any( \im2 -> return im == im2[2:];);
+  ));
+
+  sys.println("  Done");
+};

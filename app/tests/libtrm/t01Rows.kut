@@ -1,0 +1,45 @@
+// Copyright 03-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Placement in rows.
+
+import "libtrm/cc";
+import "libtrm/wg";
+import "libtrm/ttxt";
+import "i18n";
+
+II = i18n.tlt;
+
+/// \ -> ()
+run = \ -> {
+  sys.println(wg.win([
+    wg.row("", "", [
+        wg.button(10, "c", "Close")
+      ]),
+    wg.row("", "", []),
+    wg.row("r", "",
+      [ wg.button(15, cc.wesc, "Cancel"),
+        wg.separator(2),
+        wg.button(15, cc.wenter, "Accept")
+      ]),
+    wg.row("l","ccb",
+      [ wg.check([
+          ["+", "1", "One Option"],
+          ["-", "2", "Another Option"],
+          ["-", "3", "And Another Option Yet"],
+          ["=", "", ""],
+          ["/", "0", "All options"]
+        ]),
+        wg.separator(10),
+        wg.button(10, "2", "Close2")
+      ]),
+    wg.hrule(""),
+    wg.row("1", "c", [
+      wg.text(5, "", "a\nbcdfd dfg e g"),
+      ttxt.new(19, 3, "  esxdfscdrsjsdfke\nalgo con   muchasisisimas letras\ny tal").toField()
+    ])
+  ]));
+
+  sys.readChar();
+};
+

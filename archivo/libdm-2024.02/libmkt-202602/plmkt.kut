@@ -1,0 +1,12 @@
+// Copyright 05-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// C market plug-in
+
+plmkt = plugin.open(file.cat(file.parent(mFILE), ["libmkt.so"]));
+
+/// Excutes C function.
+///   fn  :  Funtion to execute.
+///   Pars: Function parameters.
+/// \s, [*.] -> *
+exec = \fn, Pars -> return plugin.exec(plmkt, fn, Pars);;

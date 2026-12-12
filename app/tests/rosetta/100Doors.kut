@@ -1,0 +1,9 @@
+// Copyright 14-Mar-2022 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+Doors = arr.new(false, 100);
+for (i = 0:100) {
+  for (j = i:100-1:i + 1) Doors[j] = !Doors[j];
+  sys.println(str.fmt("door #%d is %s.", [i + 1, Doors[i] ? "open" : "close"]));
+}
+

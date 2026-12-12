@@ -1,0 +1,28 @@
+// Copyright 09-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Object <cquotes> used in 'model' and in 'strategy'.
+
+import "libmkt/plmkt";
+
+/// Constructor.
+/// Creates an opaque C object reading from 'dpath'.
+///   dpath : Directory with files 'NICK'.tb.
+///   cos   : Nicks of companies to read.
+/// \s, [s.] -> <cquotes>
+new = \dpath, :arr Cos ->
+  return plmkt.exec("libmkt_cquotes_read", [dpath, Cos]);;
+
+/// Returns the index of one company from its nick, or -1 if nick is not found.
+///   cqts: C quotes.
+///   nick: Company nick.
+/// \<cquotes>, s -> i
+companyIndex = \cqts, nick ->
+  return plmkt.exec("libmkt_cquotes_company_index", [cqts, nick]);;
+
+/// Extracts data of the company with index 'coIx' to be used in 'strategy'.
+///   cqts: C quotes.
+///   coIx: Index in cqts of the company to extract.
+/// \<cquotes>, i -> <cquotes>
+getSingle = \cqts, coIx ->
+  return plmkt.exec("libmkt_cquotes_get_single", [cqts, coIx]);;

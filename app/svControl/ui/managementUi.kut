@@ -1,0 +1,163 @@
+// Copyright 27-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Servers management UI.
+
+import "libgtk/wg";
+import "libgtk/gtkBox";
+import "data/managementMd";
+import "data/serverState";
+import "fns/managementFns";
+import "dialogs";
+import "ui";
+import "i18n";
+
+II = i18n.tlt;
+
+/// Shows page.
+///   bx  : Container
+/// \<gtkBox> -> ()
+show = \:gtkBox bx -> {
+  mdRs = managementFns.model();
+  dialogs.rsInfo(
+    mdRs,
+    \md -> showMd(md, bx);,
+    \ -> bx.set(ui.logoBox());
+  );
+};
+
+// Constructs page.
+// \<managementMd>, <gtkBox> -> ()
+showMd = \:managementMd md, :gtkBox bx -> {
+  // [<serverState>.]
+  :arr Svs = md.Svs;
+  SleepingSvs = Svs.filter(\:serverState s -> return !s.isActive;);
+  ActiveSvs = Svs.filter(\:serverState s -> return s.isActive;);
+  for (:serverState s = SleepingSvs) s.svId = [str.toUpper(s.svId), s.svId];
+  SleepingSvs.sort(
+    \:serverState s1, :serverState s2 ->
+      return str.toUpper(s1.svId[0]) < str.toUpper(s2.svId[0]);
+  );
+  for (:serverState s = SleepingSvs) s.svId = s.svId[1];
+
+  for (:serverState s = ActiveSvs) s.svId = [str.toUpper(s.svId), s.svId];
+  ActiveSvs.sort(
+    \:serverState s1, :serverState s2 ->
+      return str.toUpper(s1.svId[0]) < str.toUpper(s2.svId[0]);
+  );
+  for (:serverState s = ActiveSvs) s.svId = s.svId[1];
+
+  // [ix, type, id]
+  // Type is A(ctive), S(leeping), T(itle), 0(Activate all), 1(Separator)
+  Lsleepings = [[-1, "T", II("SLEEPING")], [-1,"0",""]];
+  for (i, :serverState sv = SleepingSvs) Lsleepings.push([i, "S", sv.svId]);
+  Lactives = [[-1, "T", II("ACTIVE")]];
+  for (i, :serverState sv = ActiveSvs) Lactives.push([i, "A", sv.svId]);
+  :arr Lmd = [[-1, "1", ""]] +
+    Lsleepings +
+    [[-1, "1", ""]] +
+    Lactives +
+    [[-1, "1", ""]]
+  ;
+
+  // Control -----------------------------------------------
+
+  // \ -> ()
+  activateAll = \ -> dialogs.wait(
+      II("Launching all stopped servers"),
+      \ -> dialogs.rsInfo(
+        managementFns.startAll(
+          SleepingSvs.map(\:serverState s -> return s.svId;)
+        ),
+        \msg -> dialogs.alert(msg, \ -> show(bx););,
+        \ -> show(bx);
+      );
+    );;
+
+  // \i -> ()
+  activateSv = \ix -> dialogs.wait(
+      i18n.fmt(II("Launching server '%0'?"), [SleepingSvs[ix][0]]),
+      \ -> dialogs.rsInfo(
+        managementFns.startSv(SleepingSvs[ix][0]),
+        \msg -> dialogs.alert(msg, \ -> show(bx););,
+        \ -> show(bx);
+      );
+    );;
+
+  // \i -> ()
+  stopSv = \ix -> dialogs.confirm(
+      i18n.fmt(II("Stop server '%0'?"), [ActiveSvs[ix][0]]),
+      \ok -> if (ok) dialogs.rsInfo(
+        managementFns.stopSv(ActiveSvs[ix][0]),
+        \msg -> dialogs.alert(msg, \ -> show(bx););,
+        \ -> show(bx);
+      );
+    );;
+
+  // View --------------------------------------------------
+
+  mkAllIm = \ ->
+    return wg
+      .newImage("system-run")
+      .cursor("pointer")
+      .onMouse("pressed", \a, b, c -> activateAll();)
+    ;;
+  mkSleepingIm = \ix ->
+    return wg
+      .newImage("system-run")
+      .cursor("pointer")
+      .onMouse("pressed", \a, b, c -> activateSv(ix);)
+      ;;
+  mkActiveIm = \ix ->
+    return wg
+      .newImage("system-shutdown")
+      .cursor("pointer")
+      .onMouse("pressed", \a, b, c -> stopSv(ix);)
+    ;;
+
+  bx.set(wg.newList(
+      false,
+      Lmd.map(js.w),
+      \cbox, value -> {
+          :wg bx = wg.new(wg.box, cbox);
+          Entry = js.r(value);
+          Entry[0] = math.ftoi(Entry[0]);
+          bx.add(wg.newBox()
+            .add(switch (Entry[1]) {
+              "0": wg.newBoxv()
+                     .hexpand(true)
+                     .halign("center")
+                     .add(wg.newBox())
+                     .add(wg.newBox()
+                       .add(mkAllIm())
+                       .add(wg.newLabel()
+                         .html("<i>" + II("Activate All") + "</i>")))
+                     .add(wg.newBox())
+                   ;
+              "T": wg.newLabel()
+                     .html("<big>" + Entry[2] + "</big>")
+                     .css("management-title")
+                     .hexpand(true)
+                     .halign("center")
+                   ;
+              "S": wg.newBox()
+                     .add(mkSleepingIm(Entry[0]))
+                     .add(wg.newLabel().text(Entry[2]))
+                   ;
+              "A": wg.newBox()
+                     .add(mkActiveIm(Entry[0]))
+                     .add(wg.newLabel().text(Entry[2]))
+                   ;
+              default: wg.newHseparator().hexpand(true);
+            }))
+          ;
+        }
+    )
+    .css("border")
+    .focusable(false)
+    .hexpand(true)
+    .vexpand(true)
+    .halign("center")
+    .valign("middle")
+  );
+};

@@ -1,0 +1,132 @@
+// Copyright 05-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Main page.
+
+import "libKtWeb/rp";
+import "libdisk/cmd";
+import "libdisk/disk";
+import "libdisk/part";
+import "data/diskInfo";
+import "data/partInfo";
+import "diskTb";
+import "cts";
+
+/// \{*.} -> s
+process = \Rq -> {
+  switch (Rq\rq) {
+    "idata": {
+      :arr Actuals, ok = cmd.disks();
+      if (!ok) {
+        err = Actuals;
+        mainDisk = diskInfo.new(cts.mainDisk[disk.name], "", [], err);
+        OtherDisks = arr.map(
+          diskTb.read(),
+          \:disk d -> return diskInfo.new(d.name, "", [], err);
+        );
+        return rp.mk({
+          mainDisk,
+          OtherDisks
+        });
+      }
+      mainDisk = diskInfo.fromDisk(cts.mainDisk, Actuals, true);
+      OtherDisks = arr.map(
+        diskTb.read(),
+        \d -> return diskInfo.fromDisk(d, Actuals, false);
+      );
+      return rp.mk({
+        mainDisk,
+        OtherDisks
+      });
+    }
+    "update": {
+      :arr Actuals0, ok0 = cmd.disks();
+      if (!ok0) return rp.mk({ error: Actuals0 });
+
+      Errors = []; // [s.]
+      ToUnmount = []; // [s.]
+      for (:disk d = Actuals0) {
+        if (d.name == "sda") continue;
+        for (:part p = d.Partitions) if (!p.pathOp) {
+          name = p.name;
+          :str sz = p.size;
+          if (sz.ends("G") | sz.ends("T")) {
+            ToUnmount.push(name);
+            err = cmd.mount(name);
+            if (err != "") Errors.push(err);
+          }
+        }
+      }
+
+      :arr Actuals, ok = cmd.disks();
+      if (!ok) return rp.mk({ error: Actuals });
+
+      Disks = []; // [<disk>.]
+      for (:disk d = Actuals) {
+        if (d.name == "sda") continue;
+        Parts = []; // [<part>.]
+        for (:part p = d.Partitions) {
+          if (!p.pathOp) continue;
+          path = p.pathOp!;
+          if (arr.any(cts.Paths, \p -> return p == path;))
+            Parts.push(part.new(p.name, p.size, [path]));
+        }
+        Disks.push(disk.new(d.name, d.size, Parts));
+      }
+
+      diskTb.write(Disks);
+
+      for (name = ToUnmount) {
+        err = cmd.unmount(name);
+        if (err != "") Errors.push(err);
+      }
+
+      return rp.mk({ error: Errors.join("\n") });
+    }
+    "mount": {
+      name, isUnmount : Rq;
+      error = isUnmount
+        ? cmd.unmount(name)
+        : cmd.mount(name)
+      ;
+      return rp.mk({
+        error
+      });
+    }
+    "open": {
+      , path : Rq;
+      errorV = [""];
+      e, ok = sys.cmd("thunar", [path]);
+      if (!ok) errorV! = e;
+      return rp.mk({
+        error: errorV!
+      });
+    }
+    "mountAndOpen": {
+      , name : Rq;
+      errorV = [cmd.mount(name)];
+      if (errorV! == "") {
+        :arr Actuals, ok = cmd.disks();
+        if (!ok) errorV! = Actuals;
+        if (errorV! == "") {
+          pOp = [];
+          for (:disk d = Actuals) for (:part p = d.Partitions)
+            if (p.name == name) pOp.push(p);
+          if (!pOp) errorV! = name + " not found and not mounted";
+          else {
+            :part p = pOp!;
+            if (!p.pathOp) errorV! = name + " not mounted";
+            if (errorV! == "") {
+              e, ok = sys.cmd("thunar", [p.pathOp!]);
+              if (!ok) errorV! = e;
+            }
+          }
+        }
+      }
+      return rp.mk({
+        error: errorV!
+      });
+    }
+    default: sys.throw("Value of rq (" + Rq\rq + ") is not valid");
+  }
+};

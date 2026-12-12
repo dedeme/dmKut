@@ -1,0 +1,19 @@
+// Copyright 21-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "../libdm/autocryp";
+
+{
+  :file path = "/home/deme/.dmKutApp/scripts/r4user/code.txt";
+
+  txOp = autocryp.decode(path, sys.args()[0]);
+  if (!txOp) sys.println("\nContraseña no válida");
+  else {
+    :str tx = txOp!;
+    ix = tx.index("-");
+    if (ix == 1) sys.println("\n- is missing");
+    else sys.println("\n" + tx[:ix] + " - " + tx[ix+1:]);
+  }
+  sys.println("\nPulse enter para continuar");
+  sys.readLine();
+}

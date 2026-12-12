@@ -1,0 +1,3 @@
+import "ex/ipc/ipcReader";
+
+sys.println(ipcReader.run());

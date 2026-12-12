@@ -1,0 +1,77 @@
+// Copyright 14-Dec-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Shops page
+
+import "libKtWeb/rp";
+import "data/meal";
+import "data/dday";
+import "db/shopsTb";
+import "db/mealsTb";
+import "db/ddaysTb";
+import "db";
+
+/// \{*.} -> s
+process = \Rq -> {
+  switch (Rq\rq) {
+    "idata": {
+      return rp.mkJs({
+        dbKey: js.w(db.readKey()),
+        Shops: shopsTb.readJs(),
+        Meals: mealsTb.readJs()
+      });
+    }
+    "add": {
+      dbKey = db.checkKey(Rq\dbKey);
+      if (dbKey == "") return rp.mkOutdated();
+
+      id, fat, ch, pr, salt, kcal, Shops, note : Rq;
+      :arr Meals = mealsTb.read();
+      mealsTb.write(
+        Meals.push(meal.new(id, fat, ch, pr, salt, kcal, Shops, note))
+      );
+      return rp.mk({ dbKey });
+    }
+    "delete": {
+      dbKey = db.checkKey(Rq\dbKey);
+      if (dbKey == "") return rp.mkOutdated();
+
+      , id : Rq;
+      :arr Meals = mealsTb.read();
+      mealsTb.write(Meals.filterIn(\:meal m -> return m.id != id;));
+
+      DDs = ddaysTb.read();
+      for (:dday dd = DDs) {
+        arr.filterIn(dd.Lunch, \m -> return m != id;);
+        arr.filterIn(dd.Dinner, \m -> return m != id;);
+      }
+      ddaysTb.write(DDs);
+
+      return rp.mk({ dbKey });
+    }
+    "update" : {
+      dbKey = db.checkKey(Rq\dbKey);
+      if (dbKey == "") return rp.mkOutdated();
+
+      oldId, id, fat, ch, pr, salt, kcal, Shops, note : Rq;
+      Meals = mealsTb.read();
+      for (i, :meal m = Meals) if (m.id == oldId) {
+        Meals[i] = meal.new(id, fat, ch, pr, salt, kcal, Shops, note);
+        break;
+      }
+      mealsTb.write(Meals);
+
+      if (oldId != Rq\id) {
+        DDs = ddaysTb.read();
+        for (:dday dd = DDs) {
+          dd.Lunch = arr.map(dd.Lunch, \m -> return m == oldId ? Rq\id : m;);
+          dd.Dinner = arr.map(dd.Dinner, \m -> return m == oldId ? Rq\id : m;);
+        }
+        ddaysTb.write(DDs);
+      }
+
+      return rp.mk({ dbKey });
+    }
+    default: sys.throw("Value of rq (" + Rq\rq + ") is not valid");
+  }
+};

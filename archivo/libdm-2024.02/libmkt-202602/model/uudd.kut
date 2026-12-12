@@ -1,0 +1,64 @@
+// Copyright 06-Apr-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// up-up, down-down model.
+
+import "libmkt/plmkt";
+import "../model";
+
+/// Returns a new 'uudd' model.
+/// \ -> <model>
+new = \ -> return model.new(
+    "SS_BB",
+    "Sube-Sube/Baja-Baja",
+    ["Inicio", "Veloc."],
+    [model.percParam, model.percParam]
+  );;
+
+/// Returns a new [isSold, reference, closes array] of one company,
+/// where:
+/// state -> is true if the company is not in stock.
+/// reference -> is the new company reference.
+/// closes -> Closes used for calculating references.
+///   Ref   : Reference data of previous calculus
+///           ([state, reference, closes array]).
+///           'reference' is equals -1 when it is not fixed the initial one.
+///   cl    : Current close.
+///   Params: Model parameters.
+/// \ [b, f, [f.]], f, [f.] -> [b, f, [f.]]
+ref = \Ref, cl, Params -> {
+  start = Params[0];
+  upStart = 1.0 + start;
+  downStart = 1.0 - start;
+  speed = Params[1] * 10.0;
+
+  isSold = Ref[0];
+  rf = Ref[1];
+  Cls = Ref[2];
+  if (rf < 0.0) return [false, cl * downStart, [cl]];
+
+  prvC = Cls[0];
+  if (isSold) {
+    if (cl > rf) {
+      return [false, cl * downStart, [cl]];
+    } else {
+      dif = cl - prvC;
+      rf0 = rf * (prvC + dif * speed) / prvC;
+      rf2 = rf < rf0 ? rf : rf0;
+      return [true, rf2, [cl]];
+    }
+  } else {
+    if (cl < rf) {
+      return [true, cl * upStart, [cl]];
+    } else {
+      dif = cl - prvC;
+      rf0 = rf * (prvC + dif * speed) / prvC;
+      rf2 = rf > rf0 ? rf : rf0;
+      return [false, rf2, [cl]];
+    }
+  }
+};
+
+/// \<cquotes>, [f.] -> [[f.].]
+refs = \cqts, Params ->
+  return plmkt.exec("libmkt_uudd_refs", [cqts, Params]);;

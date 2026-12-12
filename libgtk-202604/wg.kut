@@ -1,0 +1,730 @@
+// Copyright 09-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Widget constructors and functions.
+
+import "plgtk";
+import "gtkApplication";
+
+/// Widget types
+/// Global - addCss
+/// ---
+/// all - css, chcss, focus, focusable, focusableOnClick, halign, hexpand,
+///       valign, vexpand
+/// s
+box,        // add, adds, remove, removes, spacing
+            //
+button,     // text
+            // on - click
+calendar,   // value, getValue
+            // on - click
+checkButton,// group, value, getValue
+            // on - click (callback is called after changing button value)
+combo,      // value, getValue
+            //
+entry,      // focusNoSel, icon, value, getValue
+            // on - activate, iconPress
+grid      , // putAt, removeAt, remove, set
+            //
+hseparator, //
+            //
+image,      //
+            //
+label,      // html, selectable, text
+            // on - link
+list,       // scroll
+            //
+overlay,    // add, set, remove
+            //
+password,   // icon, value, getValue
+            // on - activate
+scrolledWindow, // add
+            //
+spinner,    //
+            //
+vseparator, //
+            //
+window      // add, close, focusVisible, getApp, maximize, minimize, present,
+            // size, text
+            //
+:;
+
+/// Event types.
+/// Callback types:
+///   activate  - \ -> ()
+///   click     - \ -> ()
+///   iconPress - \ -> ()
+///   link      - \s -> () :: \link -> ...
+/// s
+activate, // Widget is activated (pressing ENTER and so)
+click, // Widget is clicked
+iconPress, // Mouse press over icon
+link
+:;
+
+/// Add a new CSS class to use for any widget.
+/// Example:
+///   wg.setCss("""
+///     .a {background-color: #135; color: #800000; font-weight:bold;}
+///     .b {background-color: #135; color: #000095; font-weight:normal; }
+///     """);
+///
+///   style: Styles definition.
+/// \s -> ()
+setCss = \style ->
+  plgtk.run("libkgtk_wg_setCss", [style]);;
+
+/// Constructor. Do not use: use 'new'
+///    type    : Widget type.
+///    gwg     : Object gtk.
+///    Children: Widgeds added.
+///    Fns     : Functions connected.
+/// \s, *, [*.], [*.] -> <wg>
+new0 : type, gwg, Children, Fns;
+
+/// Constructor
+///    tp: Widget type.
+///    w : Object gtk.
+/// \s, * -> <wg>
+new = \tp, w -> return new0(tp, w, [], []);;
+
+/// Creates a new horizontal box with a gap of 10 pixels between elements.
+/// \ -> <gwg>
+newBox = \ ->
+  return new(box, plgtk.exec("libkgtk_box_new", []));;
+
+/// Creates a new vertical box with a gap of 10 pixels between elements.
+/// \ -> <gwg>
+newBoxv = \ ->
+  return new(box, plgtk.exec("libkgtk_box_new_v", []));;
+
+/// Creates a new button.
+/// \ -> <wg>
+newButton = \ ->
+  return new(button, plgtk.exec("libkgtk_button_new", []));;
+
+/// Creates a new calendar.
+/// \ -> <wg>
+newCalendar = \ ->
+  return new(calendar, plgtk.exec("libkgtk_calendar_new", []));;
+
+/// Creates a new checkButton.
+/// \ -> <wg>
+newCheckButton = \ ->
+  return new(checkButton, plgtk.exec("libkgtk_checkbutton_new", []));;
+
+/// Creates a new combo box.
+///   Items: Combi items.
+///   sel  : Index of selected item. It is forced to items range.
+/// \[s.], i -> <gwg>
+newCombo = \Items, sel ->
+  return new(combo, plgtk.exec("libkgtk_combo_new", [Items, sel]));;
+
+/// Creates a new Entry.
+/// \ -> <wg>
+newEntry = \ ->
+  return new(entry, plgtk.exec("libkgtk_entry_new", []));;
+
+/// Creates a new Grid.
+/// \ -> <wg>
+newGrid = \ ->
+  return new(grid, plgtk.exec("libkgtk_grid_new", []));;
+
+/// Creates a new horizontal separator.
+/// \ -> <wg>
+newHseparator = \ ->
+  return new(hseparator, plgtk.exec("libkgtk_separator_new", [false]));;
+
+/// Creates a new image from file.
+///   name: File name.
+///         - if name does not contains dot ('.'), '.png' is added.
+///         - if name does not contains slash ('/'), 'img/' is prepended.
+/// \s -> <gwg>
+newImage = \:str name -> {trace  file.parent(sys.mainPath());
+  mainParent0 = file.parent(sys.mainPath());
+  mainParent = mainParent0 == "" ? "." : mainParent0;
+  :str path0 = name.index(".") == -1 ? name + ".png" : name;
+  path = path0.index("/") == -1
+    ? mainParent + "/img/" + path0
+    : path0;
+  return new(image, plgtk.exec("libkgtk_image_new", [path]));
+};
+
+/// Creates a new image from built-in icon.
+///   name: icon-theme name. See
+///           https://specifications.freedesktop.org/icon-naming/latest/
+/// \s -> <gwg>
+newImageIcon = \name ->
+  return new(image, plgtk.exec("libkgtk_image_new", [name, 32]));;
+  // NOTE: 32 has not effect in libkgtk_image_new. Image size should by
+  //       set with css properties min-width and min-height.
+
+/// Creates a new label.
+/// \ -> <wg>
+newLabel = \ ->
+  return new(label, plgtk.exec("libkgtk_label_new", []));;
+
+/// Creates a new List.
+///   isSelectable: 'true' if the list is selectable.
+///   values: Array of strings.
+///   fn    : Callback to create and set the row widgets. It has two parameters:
+///             cbox - Object with a Gtk horizontal box to place value widgets.
+///                    It should be converted in kut widget with
+///                       'wg.new(wg.box, cbox)'
+///             value- Array to determine widgets and values to pace in 'cbox'.
+/// \b, [s.], \<wg>,s->() -> <wg>
+newList = \isSelectable, values, fn -> {
+  w = new(list, plgtk.exec("libkgtk_list_new", [isSelectable, values, fn]));
+  arr.push(w[Fns], fn);
+  return w;
+};
+
+/// Creates a new overlay widget.
+/// \ -> <wg>
+newOverlay = \ ->
+  return new(overlay, plgtk.exec("libkgtk_overlay_new", []));;
+
+/// Creates a new passwortd widget.
+/// \ -> <wg>
+newPassword = \ ->
+  return new(password, plgtk.exec("libkgtk_password_new", []));;
+
+/// Creates a new passwortd widget.
+/// \ -> <wg>
+newScrolledWindow = \ ->
+  return new(scrolledWindow, plgtk.exec("libkgtk_scrolled_window_new", []));;
+
+/// Creates a new spinner (wait icon) widget.
+/// \ -> <wg>
+newSpinner = \ ->
+  return new(spinner, plgtk.exec("libkgtk_spinner_new", []));;
+
+/// Creates a new vertical separator.
+/// \ -> <wg>
+newVseparator = \ ->
+  return new(vseparator, plgtk.exec("libkgtk_separator_new", [true]));;
+
+/// Creates a new window.
+/// \<gtkApplication> -> <wg>
+newWindow = \app ->
+  return new(window, plgtk.exec("libkgtk_window_new", [app]));;
+
+/// Adds 'child' to 'w' and returns 'w'.
+/// \<wg>, <wg> -> <wg>
+add = \w, child -> {
+  fn = switch (w[type]) {
+    box    : "libkgtk_box_add";
+    overlay: "libkgtk_overlay_add";
+    scrolledWindow: "libkgtk_scrolled_window_add";
+    window : "libkgtk_window_add";
+    default: sys.throw("'" + w[type] + "' has not function 'add'.");
+  };
+
+  if (w[type] == overlay & !w[Children])
+    sys.throw("overlay.add must be done after overlay.set");
+
+  arr.push(w[Children], child);
+  plgtk.run(fn, [w[gwg], child[gwg]]);
+  return w;
+};
+
+/// Adds 'ChildrenW' to 'w' and returns 'w'.
+/// \<wg>, [<wg>.] -> <wg>
+adds = \w, :arr ChildrenW -> {
+  fn = switch (w[type]) {
+    box    : "libkgtk_box_adds";
+    default: sys.throw("'" + w[type] + "' has not function 'adds'.");
+  };
+
+  :arr Children = w[Children];
+  for (c = ChildrenW) Children.push(c);
+  plgtk.run(fn, [w[gwg], ChildrenW.map(\child -> return child[gwg];)]);
+  return w;
+};
+
+/// Set css attributes of 'w' and returns it.
+/// \<wg>, s -> <wg>
+css = \w, cssClass -> {
+  plgtk.run("libkgtk_wg_css", [w[gwg], cssClass]);
+  return w;
+};
+
+/// Change css attributes of 'w' from before to after and returns 'w'.
+///   w     : Widget to set.
+///   before: css attributes to remove. It is not an error If 'before' was not
+///           added previuosly.
+///   after : css attributes to set. If its value is "" no css will be set.
+/// \<wg>, s, s -> <wg>
+chCss = \w, before, after -> {
+  plgtk.run("libkgtk_wg_ch_css", [w[gwg], before, after]);
+  return w;
+};
+
+/// Closes 'w' and returns it.
+///   w    : Widged to set.
+/// \<wg>, b -> <wg>
+close = \w -> {
+  fn = switch (w[type]) {
+    window  :  "libkgtk_window_close";
+    default: sys.throw("'" + w[type] + "' has not function 'minimize'.");
+  };
+
+  plgtk.run(fn, [w[gwg]]);
+  return w;
+};
+
+/// Sets the cursor type when it is over 'w'. It returns 'w'.
+///   w   : Widget to set.
+///   name: Cursor name. See
+///         https://docs.gtk.org/gdk4/ctor.Cursor.new_from_name.html.
+/// \<wg>, s -> <wg>
+cursor = \w, name -> {
+  plgtk.run("libkgtk_wg_cursor", [w[gwg], name]);
+  return w;
+};
+
+/// Returns the application of 'w'.
+///   w    : windows.
+/// \<wg> -> <gtkApplication>
+getApp = \w -> {
+  fn = switch (w[type]) {
+    window  :  "libkgtk_window_get_app";
+    default: sys.throw("'" + w[type] + "' has not function 'getApp'.");
+  };
+
+  return plgtk.exec(fn, [w[gwg]]);
+};
+
+/// Makes 'w' to get focus and returns it.
+/// \<wg> -> <wg>
+focus = \w -> {
+  plgtk.run("libkgtk_wg_focus", [w[gwg]]);
+  return w;
+};
+
+/// Makes 'w' to be able to get focus.
+/// \<wg>, b -> <wg>
+focusable = \w, value -> {
+  plgtk.run("libkgtk_wg_set_focusable", [w[gwg], value]);
+  return w;
+};
+
+/// Makes 'w' to receive focus when clicked.
+/// \<wg>, b -> <wg>
+focusableOnClick = \w, value -> {
+  plgtk.run("libkgtk_wg_set_focusable_on_click", [w[gwg], value]);
+  return w;
+};
+
+/// Makes 'w' to get focus without selecting and returns it.
+/// \<wg> -> <wg>
+focusNoSel = \w -> {
+  fn = switch (w[type]) {
+    entry  : "libkgtk_entry_focus";
+    default: sys.throw("'" + w[type] + "' has not function 'focusNoSel'.");
+  };
+
+  plgtk.run(fn, [w[gwg]]);
+  return w;
+};
+
+/// Set if 'w' draws a rectangle in the focused widget.
+///   w  : Window to set,
+///   value: 'true' to show the rectangle, 'false to hidden it.
+/// \<wg>, b -> <wg>
+focusVisible = \w, value -> {
+  fn = switch (w[type]) {
+    window :  "libkgtk_window_focus_visible";
+    default: sys.throw("'" + w[type] + "' has not function 'focusVisible'.");
+  };
+
+  plgtk.run(fn, [w[gwg], value]);
+  return w;
+};
+
+/// Group 'w' inside the group of 'other' and returns 'w'.
+///   w    : Widget to set.
+///   other: Another checkButton.
+/// \<wg>, <wg> -> <wg>
+group = \w, other -> {
+  fn = switch (w[type]) {
+    checkButton  : "libkgtk_checkbutton_group";
+    default: sys.throw("'" + w[type] + "' has not function 'group'.");
+  };
+
+  plgtk.run(fn, [w[gwg], other[gwg]]);
+  return w;
+};
+
+/// Set horizontal alignement of 'w' and return it.
+///   w    : Widget to set.
+///   align: Can be "left", "right" or "center".
+/// \<wg>, s -> <wg>
+halign = \w, align -> {
+  plgtk.run("libkgtk_wg_halign", [w[gwg], align]);
+  return w;
+};
+
+/// Set horizontal expansion of 'w' and return it.
+///   w    : Widget to set.
+///   value: Expansión value.
+/// \<wg>, b -> <wg>
+hexpand = \w, value -> {
+  plgtk.run("libkgtk_wg_hexpand", [w[gwg], value]);
+  return w;
+};
+
+/// Sets 'w' text in html format and returns it.
+/// \<wg>, s -> <wg>
+html = \w, tx -> {
+  fn = switch (w[type]) {
+    label  : "libkgtk_label_html";
+    default: sys.throw("'" + w[type] + "' has not function 'text'.");
+  };
+
+  plgtk.run(fn, [w[gwg], tx]);
+  return w;
+};
+
+/// Adds a icon to 'w' and returns it.
+/// \<wg>, <wg>, b, s -> <wg>
+icon = \w, img, isLeft, tooltip -> {
+  if (img[type] != image)
+    sys.throw("Expected 'img' as type 'image', but it is of type '" +
+      img[type] + "'");
+
+  fn = switch (w[type]) {
+    entry  : "libkgtk_entry_icon";
+    default: sys.throw("'" + w[type] + "' has not function 'icon'.");
+  };
+
+  plgtk.run(fn, [w[gwg], img[gwg], isLeft, tooltip]);
+  return w;
+};
+
+/// Maximizes or unmaximizes 'w'.
+///   w    : Widged to set.
+///   value: 'true' maximizes and 'false' unmaximizes.
+/// \<wg>, b -> <wg>
+maximize = \w, value -> {
+  fn = switch (w[type]) {
+    window  : "libkgtk_window_maximize";
+    default: sys.throw("'" + w[type] + "' has not function 'maximize'.");
+  };
+
+  plgtk.run(fn, [w[gwg], value]);
+  return w;
+};
+
+/// Maximizes or unmaximizes 'w'.
+///   w    : Widged to set.
+///   value: 'true' maximizes and 'false' unmaximizes.
+/// \<wg>, b -> <wg>
+minimize = \w, value -> {
+  fn = switch (w[type]) {
+    window  : "libkgtk_window_minimize";
+    default: sys.throw("'" + w[type] + "' has not function 'minimize'.");
+  };
+
+  plgtk.run(fn, [w[gwg], value]);
+  return w;
+};
+
+/// Sets or unsets 'w' as modal window.
+///   w    :  Window to set.
+///   parent: Parent window.
+/// \<wg>, <wg> -> <wg>
+modal = \w, parent -> {
+  fn = switch (w[type]) {
+    window  : "libkgtk_window_modal";
+    default: sys.throw("'" + w[type] + "' has not function 'minimize'.");
+  };
+
+  plgtk.run(fn, [w[gwg], parent[gwg]]);
+  return w;
+};
+
+/// Add a listener type 'event' to 'w' and returns it.
+///   w: Widget to set.
+///   event: One of 'Events'
+///   fn   : Function to make.
+/// \<wg>, s, (\->()|\*->()) -> <wg>
+on = \w, event, callback -> {
+  t = w[type];
+  ev, fn = switch (event) {
+    activate  : switch (t) {
+      entry, password
+        : ["activate", callback];
+      default: sys.throw("'" + t + "' has not signal '" + event + "'.");
+    };
+    click  : switch (t) {
+      button     : ["clicked", callback];
+      calendar   : ["day-selected", callback];
+      checkButton: ["toggled", callback];
+      default: sys.throw("'" + t + "' has not signal '" + event + "'.");
+    };
+    iconPress: switch (t) {
+      entry  : ["icon-press", \n -> callback();];
+      default: sys.throw("'" + t + "' has not signal '" + event + "'.");
+    };
+    link: switch (t) {
+      label : ["activate-link", callback];
+      default: sys.throw("'" + t + "' has not signal '" + event + "'.");
+    };
+    default: sys.throw("Signal ' " + event + "' is unknown");
+  };
+
+  arr.push(w[Fns], fn);
+  plgtk.run("libkgtk_wg_on", [w[gwg], ev, fn]);
+  return w;
+};
+
+/// Add a listener of mouse events of 'w' and returns it.
+///   w    : Widget to set.
+///   event: One of mouse events (pressed, ...)
+///   fn   : Function to execute. Its parameters are:
+///           npress(i) - button number.
+///           x(f) - Window coordenate x.
+///           y(f) - Window coordenate y.
+/// \<wg>, s, \i,f,f->() -> <wg>
+onMouse = \w, event, callback -> {
+  arr.push(w[Fns], callback);
+  plgtk.run("libkgtk_wg_on_mouse", [w[gwg], event, callback]);
+  return w;
+};
+
+/// Insert 'child' in 'w' at row, col.
+/// \<wg> -> <wg>
+present = \w -> {
+  fn = switch (w[type]) {
+    window :  "libkgtk_window_present";
+    default: sys.throw("'" + w[type] + "' has not function 'present'.");
+  };
+
+  plgtk.run(fn, [w[gwg]]);
+  return focusVisible(w, true);
+};
+
+/// Insert 'child' in 'w'. Returns 'w'.
+///   w      : Grid to set.
+///   child  : Widget to add.
+///   row    : Row index (0-based)
+///   col    : Column index (0-based)
+///   rowspan: Rows span.
+///   colspan: Columns span.
+/// \<wg>, <wg>, i, i, i, i -> <wg>
+putAt = \w, child, row, col, rowspan, colspan -> {
+  fn = switch (w[type]) {
+    grid :  "libkgtk_grid_put_at";
+    default: sys.throw("'" + w[type] + "' has not function 'putAt'.");
+  };
+
+  arr.push(w[Children], child);
+  plgtk.run(fn, [w[gwg], child[gwg], row, col, rowspan, colspan]);
+  return w;
+};
+
+/// Removes 'child' from 'w' and returns 'w'.
+/// \<wg>, <wg> -> <wg>
+remove = \w, child -> {
+  fn = switch (w[type]) {
+    box    : "libkgtk_box_remove";
+    grid   : "libkgtk_grid_remove";
+    overlay: "libkgtk_overlay_remove";
+    default: sys.throw("'" + w[type] + "' has not function 'remove'.");
+  };
+
+  :arr Children = w[Children];
+  ix = Children.index(\c -> return c[gwg] == child[gwg];);
+  if (ix != -1) Children.remove(ix);
+  plgtk.run(fn, [w[gwg], child[gwg]]);
+  return w;
+};
+
+/// Removes child in position.
+/// NOTE: The gtk child is freed, but the kut one not.
+///   w      : Grid to set.
+///   row    : Row index (0-based)
+///   col    : Column index (0-based)
+/// \<wg>, i, i -> <wg>
+removeAt = \w, row, col -> {
+  fn = switch (w[type]) {
+    grid    : "libkgtk_grid_remove_at";
+    default: sys.throw("'" + w[type] + "' has not function 'removeAt'.");
+  };
+
+  plgtk.run(fn, [w[gwg], row, col]);
+  return w;
+};
+
+/// Removes 'Children' from 'w' and returns 'w'.
+/// \<wg>, [<wg>.] -> <wg>
+removes = \w, :arr ChildrenW -> {
+  fn = switch (w[type]) {
+    box    : "libkgtk_box_removes";
+    default: sys.throw("'" + w[type] + "' has not function 'removes'.");
+  };
+
+  :arr Children = w[Children];
+  for (child = ChildrenW) {
+    ix = Children.index(\c -> return c == child;);
+    if (ix != -1) Children.remove(ix);
+  }
+  plgtk.run(fn, [w[gwg], ChildrenW.map(\child -> return child[gwg];)]);
+  return w;
+};
+
+/// Sets 'w' selectable ('true'). Returns 'w'.
+///   w    : Widged to set.
+///   value: Selectable value.
+/// \<wg>, b -> <wg>
+selectable = \w, value -> {
+  fn = switch (w[type]) {
+    label  : "libkgtk_label_selectable";
+    default: sys.throw("'" + w[type] + "' has not function 'selectable'.");
+  };
+
+  plgtk.run(fn, [w[gwg], value]);
+  return w;
+};
+
+/// Sets the child of 'w' and returns it. Removes the previous child if
+/// it exists.
+/// \<wg>, <wg> -> <wg>
+set = \w, child -> {
+  fn = switch (w[type]) {
+    grid    : "libkgtk_grid_set";
+    overlay : "libkgtk_overlay_set";
+    default: sys.throw("'" + w[type] + "' has not function 'set'.");
+  };
+
+  :arr Children = w[Children];
+  if (!!Children) Children[0] = child;
+  else Children.push(child);
+  plgtk.run(fn, [w[gwg], child[gwg]]);
+  return w;
+};
+
+/// Sets 'w' size and returns it.
+/// \<wg>, i, i -> <wg>
+size = \w, width, height -> {
+  fn = switch (w[type]) {
+    window : "libkgtk_window_size";
+    default: sys.throw("'" + w[type] + "' has not function 'size'.");
+  };
+
+  plgtk.run(fn, [w[gwg], width, height]);
+  return w;
+};
+
+/// Sets child gap of 'w' in pixels and returns 'w'.
+/// \<wg>, i -> <wg>
+spacing = \w, gap -> {
+  fn = switch (w[type]) {
+    box    : "libkgtk_box_spacing";
+    default: sys.throw("'" + w[type] + "' has not function 'spacing'.");
+  };
+
+  plgtk.run(fn, [w[gwg], gap]);
+  return w;
+};
+
+/// Scrolls 'w' at 'ix' position. Returns 'w'
+/// NOTE: Make sure that 'w' has not be removed.
+///   w: List.
+///   ix: Row index to do the operation. It must be less than the list length.
+/// \<wg>, i -> <wg>
+scroll = \w, ix -> {
+  fn = switch (w[type]) {
+    list    : "libkgtk_list_scroll";
+    default: sys.throw("'" + w[type] + "' has not function 'scroll'.");
+  };
+
+  plgtk.run(fn, [w[gwg], ix]);
+  return w;
+};
+
+/// Sets 'w' text and returns it.
+/// \<wg>, s -> <wg>
+text = \w, tx -> {
+  fn = switch (w[type]) {
+    button     : "libkgtk_button_text";
+    checkButton: "libkgtk_checkbutton_text";
+    label      : "libkgtk_label_text";
+    window     : "libkgtk_window_text";
+    default: sys.throw("'" + w[type] + "' has not function 'text'.");
+  };
+
+  plgtk.run(fn, [w[gwg], tx]);
+  return w;
+};
+
+/// Set vertical alignement of 'w' and return it.
+///   w    : Widget to set.
+///   align: Can be "top", "bottom" or "middle".
+/// \<wg>, s -> <wg>
+valign = \w, align -> {
+  plgtk.run("libkgtk_wg_valign", [w[gwg], align]);
+  return w;
+};
+
+/// Set vertical expansion of 'w' and return it.
+///   w    : Widget to set.
+///   value: Expansión value.
+/// \<wg>, b -> <wg>
+vexpand = \w, value -> {
+  plgtk.run("libkgtk_wg_vexpand", [w[gwg], value]);
+  return w;
+};
+
+/// Set the value of 'w' and return it.
+///   w: Widget to set.
+///   val: Value. Its type is:
+///     calendar -> s (date in format YYYYMMDD)
+/// \<wg>, * -> <wg>
+value = \w, val -> {
+  fn = switch (w[type]) {
+    calendar   : "libkgtk_calendar_date";
+    checkButton: "libkgtk_checkbutton_select";
+    combo      : "libkgtk_combo_select";
+    entry      : "libkgtk_entry_text";
+    password   : "libkgtk_password_text";
+    default: sys.throw("'" + w[type] + "' has not function 'value'.");
+  };
+
+  plgtk.run(fn, [w[gwg], val]);
+  return w;
+};
+
+/// Returns the value of 'w'. The returned type is:
+///   calendar -> s (date in format YYYYMMDD)
+///   entry -> s (Entry value)
+///
+///   w: Widget.
+/// \<wg> -> *
+getValue = \w -> {
+  fn = switch (w[type]) {
+    calendar   : "libkgtk_calendar_get_date";
+    checkButton: "libkgtk_checkbutton_get_select";
+    combo      : "libkgtk_combo_get_select";
+    entry      : "libkgtk_entry_get_text";
+    password   : "libkgtk_password_get_text";
+    default: sys.throw("'" + w[type] + "' has not function 'getValue'.");
+  };
+  return plgtk.exec(fn, [w[gwg]]);
+};
+
+/// Adds or removes an icon to 'w' and returns it.
+///   w: Widget to set.
+///   show: Show icon if 'true' or removes it if 'false'.
+/// \<wg>, b -> <wg>
+withIcon = \w, show -> {
+  fn = switch (w[type]) {
+    password  : "libkgtk_password_with_icon";
+    default: sys.throw("'" + w[type] + "' has not function 'withIcon'.");
+  };
+
+  plgtk.run(fn, [w[gwg], show]);
+  return w;
+};
+

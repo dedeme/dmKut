@@ -1,0 +1,112 @@
+// Copyright 05-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Framed multiline text.
+
+import "clippedIx";
+import "cc";
+import "wln";
+
+// Constructor.
+// \<clippedIx>, i, <field> -> <ttxt>
+new0 : ix, w, Ls;
+
+/// Constructor.
+///   w : Frame 'tlines' with. If its value is <= 0 'tx' will not be formatted.
+///       If its value is == 1, it is set to 2.
+///   h : Frame 'tlines' heigth. If its value is <= 0, its value will be that
+///       which contains 'tx' completely.
+///   tx: Text to show.
+/// \i, i, s -> <ttxt>
+new = \w, h, tx -> {
+  readOne = \:arr L, start, width -> {
+    end = start + width;
+    if (end >= L.size()) return [start, L.size(), []];
+
+    markV = [-1];
+    for (i = end:start+1:-1) {
+      if (L[i] == " " & L[i-1] != " ") {
+      markV! = i;
+      break;
+    }}
+    if (markV! == -1) return [start, end, [end]];
+
+    end2 = markV!;
+    markV! = -1;
+    for (i = end2 + 1:L.size()) if (L[i] != " ") {
+      markV! = i;
+      break;
+    }
+    if (markV! == -1) return [start, end2, []];
+
+    return [start, end2, [markV!]];
+  };
+
+  L0s = arr.map(
+    str.split(tx, "\n"),
+    \l -> return wln.new(l);
+  );
+
+  w = w == 1
+    ? 2
+    : w < 1
+      ? L0s.reduce(0, \r, :arr L -> return L.size() > r ? L.size() : r;)
+      : w
+  ;
+
+  Ls = []; // [<tline>.] -> <field>
+  for (:arr L = L0s) {
+    startV = [0];
+    while () {
+      start, end, newStartOp = readOne(L, startV!, w);
+      Ls.push(L[start : end]);
+      if (!newStartOp) break;
+      startV! = newStartOp!;
+    }
+  }
+  if (h <= 0) h = Ls.size();
+  return new0(clippedIx.new(Ls.size() - 1, h), w, Ls);
+};
+
+/// Returns field to show 'ttx'.
+/// \<ttxt> -> <field>
+toField = \ttx -> {
+  :clippedIx cix = ttx[ix];
+  w = ttx[w];
+  Ls = ttx[Ls];
+  F = []; //[s.]
+  for (i = cix.ix():cix.ix() + cix.pg()) {
+    if (i > cix.max()) break;
+    L = Ls[i];
+    extra = w - arr.size(L);
+    F.push(L + arr.fromIter(iter.map([0:extra], \i -> return " ";)));
+  }
+  while (F.size() < cix.pg())
+    F.push(arr.fromIter(iter.map([0:w], \i -> return " ";)));
+  return F;
+};
+
+/// Returns the total tlines number of 'ttxt'
+/// \<ttxt> -> i
+nlines = \ttx -> return arr.size(ttx[Ls]);;
+
+/// Move line text index to ix.
+///   ttx: Text.
+///   i  : Index value. It can be out of range.
+/// \<ttxt>, i -> ()
+go = \ttx, i -> clippedIx.go(ttx[ix], i);;
+
+/// Move line text index 'n' positions.
+///   ttx: Text.
+///   n  : Desplacement. It can be positive or negative and be out of range.
+/// \<ttxt>, i -> ()
+move = \ttx, n -> clippedIx.move(ttx[ix], n);;
+
+/// Move line text index 'n' pages.
+/// NOTE: One page contains 'frame hight' number of lines.
+///   ttx: Text.
+///   n  : Desplacement in pages. It can be positive or negative and be out
+///        of range.
+/// \<ttxt>, i -> ()
+movePg = \ttx, n -> clippedIx.movePg(ttx[ix], n);;
+

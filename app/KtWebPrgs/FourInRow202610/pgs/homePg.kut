@@ -1,0 +1,65 @@
+// Copyright 01-Sep-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Home page.
+
+import "libKtWeb/rp";
+
+k = bytes.fromArr([144,1,88,50,55,80,240,21,13,79,95,233,1,
+    163,142,114,84,137,78,169]).toStr();
+
+server = "server.local:11958";
+//server = "localhost:11958";
+
+send = \rq -> {
+  err = [""];
+  data= [""];
+
+  :tcp conn, err0 = tcp.dial(server);
+  if (err0 != "") err! = err0;
+
+  if (err! == "") {
+    err0 = conn.write(bytes.fromStr(cryp.encode(k, rq)));
+    if (err0 != "") err! = err0;
+  }
+
+  if (err! == "") {
+    bs, err0 = conn.read(1_000_000, 30);
+    if (err0 != "") err! = err0;
+    try {
+      data! = js.r(cryp.decode(k, bytes.toStr(bs)));
+    } catch (e) {
+      err! = "Bad data '" + bytes.toStr(bs) + "'\n" + e;
+    }
+  }
+
+  return err! != ""
+      ? rp.mk({
+          err: err!,
+          data: ""
+        })
+      : rp.mk(data!)
+    ;
+};
+
+/// \{*.} -> s
+process = \Rq -> {
+  rq = Rq\rq;
+  return switch (Rq\rq) {
+    "idata", "stop", "start", "end": send(rq);
+    "dir": \ -> {
+      err = [""];
+      r, ok = sys.cmd("thunar", ["/home/deme/.dmKuttApp"]);
+      if (!ok) err! = r;
+      if (err! == "") {
+        r, ok = sys.cmd("thunar", ["smb://server.local/deme/.dmKuttApp"]);
+        if (!ok) err! = r;
+      }
+      return rp.mk({
+        err: err!,
+        data: { ok: true }
+      });
+    }();
+    default: sys.throw("Value of rq (" + Rq\rq + ") is not valid");
+  };
+};

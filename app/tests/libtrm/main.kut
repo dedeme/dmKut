@@ -1,0 +1,74 @@
+// Copyright 02-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Test hub.
+
+import "t00Cc";
+import "t01Rows";
+import "t02Entries";
+import "t03Wait";
+import "t04ReadLine";
+import "t05Ttxt";
+import "t06Dlist";
+import "t07Overlay";
+import "t08Form";
+import "libtrm/cc";
+import "libtrm/wg";
+import "i18n";
+
+II = i18n.tlt;
+IIf = i18n.fmt;
+
+{
+  wg.size(80, 24);
+  sys.print(cc.wcur3);
+
+  while () {
+    sys.println(wg.win([
+      wg.row("c","",
+        [ wg.title("libtrm Tests")
+        ]),
+      wg.row("c","",
+        [ wg.menu([
+            ["ñ", "Alternar pantalla"],
+            ["", " "],
+            ["0", "Control codes"],
+            ["1", "Rows"],
+            ["2", "Entries"],
+            ["3", "Wait"],
+            ["4", "ReadLine"],
+            ["5", "Ttxt"],
+            ["6", "Dlist"],
+            ["7", "Overlay"],
+            ["8", "Form"],
+            ["", "-"],
+            [cc.wesc, II("Exit")]
+          ])
+        ])
+    ]));
+    e = sys.readChar();
+
+    switch (e) {
+      "ñ": if (wg.getSize()[0] == 80) wg.size(160, 64); else wg.size(80, 24);
+      "0": t00Cc.run();
+      "1": t01Rows.run();
+      "2": t02Entries.run();
+      "3": t03Wait.run();
+      "4": t04ReadLine.run();
+      "5": t05Ttxt.run();
+      "6": t06Dlist.run();
+      "7": t07Overlay.run();
+      "8": t08Form.run();
+      cc.esc: break;
+    }
+  }
+  sys.println(cc.wcur0);
+}
+
+/// Prints a message and wait for user to insert [enter].
+/// \ -> ()
+pressEnter = \ -> {
+  sys.println(II("\nPress [enter] to continue."));
+  sys.readLine();
+};
+

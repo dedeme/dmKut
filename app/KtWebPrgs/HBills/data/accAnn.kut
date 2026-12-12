@@ -1,0 +1,11 @@
+// Copyright 26-Apr-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Date account annotation.
+
+/// Constructor.
+///   date  : Annotation date type YYYYMMDD.
+///   place : Annotation description.
+///   amount: Annotation amount.
+/// \s,s,f -> <accAnn>
+new : date, place, amount;

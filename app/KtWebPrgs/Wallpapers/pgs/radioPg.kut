@@ -1,0 +1,43 @@
+// Copyright 01-May-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Radio page
+
+import "libKtWeb/rp";
+import "cts";
+import "data/pict";
+import "data/eqCf";
+import "db";
+import "db/selsTb";
+import "db/eqCfTb";
+import "picturesPg";
+
+/// \{*.} -> s
+process = \Rq -> {
+  rq = Rq\rq;
+  switch (rq) {
+    "idata": {
+      GroupPict = picturesPg.getPicture();
+      radioIx = selsTb.getRadioIx();
+      radioData = cts.Radios[radioIx >= arr.size(cts.Radios) ? 0 : radioIx];
+      :eqCf ecf = eqCfTb.read();
+      return rp.mk({
+        dbKey: db.readKey(),
+        group: GroupPict\group,
+        picture: GroupPict\picture,
+        radioName: radioData[0],
+        radioUrl: radioData[1],
+        Gains: ecf.isSpeakers ? ecf.Speakers : ecf.Headphones
+      });
+    }
+    "pictData": {
+      GroupPict = picturesPg.getPicture();
+      return rp.mk({
+        dbKey: db.readKey(),
+        group: GroupPict\group,
+        picture: GroupPict\picture
+      });
+    }
+    default: sys.throw("Value of rq (" + rq + ") is not valid");
+  }
+};

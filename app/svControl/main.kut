@@ -1,0 +1,137 @@
+// Copyright 24-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Servers status page.
+
+import "libgtk/gtkApplication";
+import "libgtk/wg";
+import "libgtk/wgmenu";
+import "libgtk/gtkBox";
+import "ui/listUi";
+import "ui/managementUi";
+import "dialogs";
+import "cts";
+import "db";
+import "i18n";
+
+II = i18n.tlt;
+
+// Menu options.
+managementOpt, listOpt, aboutOpt, closeOpt=;
+Opts = [
+  II("Management"),
+  II("List"),
+  II("About"),
+  II("Close")
+];
+
+main = \:wg win, :gtkBox bx, op -> {
+  body = gtkBox.new();
+  :wg m1 = wgmenu.new([
+      [Opts[managementOpt], [\-> main(win, bx, Opts[managementOpt]);]],
+      ["·", []],
+      [Opts[listOpt], [\-> main(win, bx, Opts[listOpt]);]]
+    ], true, op
+  );
+  :wg m2 = wgmenu.new([
+      [Opts[aboutOpt], [\-> dialogs.alert(
+          "<small>- © ºDeme. -\n" +
+          str.fmt("%v (%v)\n", [cts.appName, cts.version]) +
+          "---------------------------------------------\n" +
+          "GNU General Public License - V3\n" +
+          "<a href='https://www.gnu.org/licenses'>https://www.gnu.org/licenses</a></small>"
+        , \-> main(win, bx, op);
+        );]],
+      ["·", []],
+      [Opts[closeOpt], [\-> win.close();]]
+    ], true, ""
+  );
+
+  bx.set(wg.newBoxv()
+    .hexpand(true)
+    .add(wg.newBox()
+      .add(m1.halign("left"))
+      .add(m2.hexpand(true).halign("right")))
+    .add(body.box)
+  );
+
+  switch (op) {
+    Opts[managementOpt]: managementUi.show(body);
+    Opts[listOpt]: listUi.show(body, []);
+    default: sys.throw("'" + op + "' unknown option");
+  }
+};
+
+{
+  css = """
+    .body-margin {
+      margin: 10px;
+    }
+    .button {
+      min-width: 100px;
+    }
+    .entry {
+      min-width: 210px;
+    }
+    .link {
+      text-decoration: none;
+    }
+    .border-bottom {
+      border-bottom: solid #c9c9c9 1px;
+    }
+    .border {
+      border: solid #c9c9c9 1px;
+    }
+    .noCss {
+    }
+
+    /* listUi */
+    .list-back {
+      padding:8px;
+      background: #f9e0e0;
+    }
+    .list-box-label {
+      margin-bottom: -10px;
+      padding-left:8px;
+    }
+    .list-new-button {
+      min-width: 60px;
+    }
+    .list-id {
+      min-width: 250px;
+    }
+    .list-port {
+      min-width: 50px;
+    }
+    .list-opacity {
+      opacity: 0.5;
+    }
+
+    /* managementUi */
+    .management-title {
+      text-shadow: 1px 1px 2px ;
+    }
+    """;
+
+  db.init();
+
+  app = gtkApplication.new("kut.scripts.svControl");
+  app.run(\ -> {
+    wg.setCss(css);
+
+    win = wg.newWindow(app);
+    over = wg.newOverlay().css("body-margin");
+    winBox = gtkBox.new();
+    main(win, winBox, Opts[managementOpt]);
+
+    dialogs.init(over);
+    win
+      .size(510, 500)
+      .text(II("Servers Control"))
+      .add(over.set(winBox.box))
+      .present()
+    ;
+
+  });
+  sys.cmd("kill", [math.itos(sys.pid())]);
+}

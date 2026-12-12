@@ -1,0 +1,29 @@
+// Copyright 07-Apr-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Order data.
+
+/// Order types
+/// i
+buy, sell =;
+
+/// Constructor.
+///   date  : Order date.
+///   nick  : Company nick.
+///   type  : order.buy or order.sell.
+///   stocks: Stocks number.
+///   price : Price of each stock.
+/// \s, s, i, i, f -> <order>
+new : date, nick, type, stocks, price;
+
+/// \s -> <order>
+fromJs = \s -> {
+  A = js.ra(s);
+  return new(
+    js.rs(A[date]),
+    js.rs(A[nick]),
+    js.ri(A[type]),
+    js.ri(A[stocks]),
+    js.rf(A[price])
+  );
+};

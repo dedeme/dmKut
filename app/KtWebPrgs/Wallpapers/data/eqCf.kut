@@ -1,0 +1,23 @@
+// Copyright 02-Mar-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Equalizer data.
+
+/// Constructor (mutable).
+///   isSpeakers: 'true' if current configuration is 'Speakers'.
+///   Speakers  : Gains for speakers.
+///   Headphones: Gains for headphones
+/// \b,[i.],[i.] -> <eqCf>
+new : isSpeakers, Speakers, Headphones;
+
+/// Constructor.
+/// Equals to new(true, [0,0,0,0,0,0,0,0,0,0], [0,0,0,0,0,0,0,0,0,0])
+/// \ -> <eqCf>
+newDefault = \ -> return [true, [0,0,0,0,0,0,0,0,0,0], [0,0,0,0,0,0,0,0,0,0]];;
+
+/// \[*.] -> <eqCf>
+fromJs = \A -> return [
+    A[isSpeakers],
+    arr.map(A[Speakers], math.ftoi),
+    arr.map(A[Headphones], math.ftoi)
+  ];;

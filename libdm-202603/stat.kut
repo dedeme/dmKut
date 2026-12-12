@@ -1,0 +1,125 @@
+// Copyright 15-Jul-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Statistic functions.
+
+/// Sums elements of X
+/// \ [f.] -> f
+sum = \X -> {
+  sV = [0.0]; for (n = X) sV! += n;
+  return sV!;
+};
+
+/// Sums elements of X mapped with 'fn'.
+/// \ [*.], \*->f  -> f
+sumMap = \X, fn -> {
+  sV = [0.0]; for (e = X) sV! += fn(e);
+  return sV!;
+};
+
+/// Returns average of X.
+/// \ [f.] -> f
+avg = \X -> {
+  if (!X) sys.throw("X is empty");
+  return sum(X) / math.itof(arr.size(X));
+};
+
+/// Returns average of X mapped with 'fn'.
+/// NOTE: X.size() > 0.
+/// \ [*.], \*->f  -> f
+avgMap = \X, fn -> {
+  if (!X) sys.throw("X is empty");
+  return sumMap(X, fn) / math.itof(arr.size(X));
+};
+
+/// Returns values [slop, intercept] of X-Y linear regression (being
+/// X the independent variable).
+/// NOTE: X.size() > 0.
+/// NOTE: X.size() > 0 and X.size() == Y.size().
+/// \[f.], [f.] -> [f, f]
+lr = \:arr X, :arr Y -> {
+  size = math.itof(arr.size(X));
+  avgX = avg(X);
+  avgY = avg(Y);
+  if (X.size() != Y.size())
+    sys.throw(str.fmt("X size (%v) != Y size (%v)", [X.size(), Y.size()]));
+
+  sumX2V = [0.0]; for (n = X) sumX2V! += n * n;
+  sumX2 = sumX2V!;
+  sumXYV = [0.0]; for (i, n = X) sumXYV! += n * Y[i];
+  sumXY = sumXYV!;
+
+  a = (sumXY - size * avgX * avgY) / (sumX2 - size * avgX * avgX);
+  b = avgY - a * avgX;
+
+  return [a, b];
+};
+
+/// Returns linear regression of X-Y, making X equals to indexes of Y (from 0
+/// to 'Ysize - 1' both inclusive)
+/// NOTE: Y.size() > 0.
+/// \[f.] -> [f, f]
+lrSeq = \Y -> {
+  X = []; for (i, n = Y) X.push(math.itof(i));
+  return lr(X, Y);
+};
+
+/// Returns linearity uncertainty of X-Y (being X the independent variable).
+/// NOTE: Y.size() > 0.
+/// NOTE: X.size() > 0 and X.size() == Y.size().
+/// \[f.], [f.] -> f
+lerr = \X, Y -> {
+  size = math.itof(arr.size(X));
+  sumY = sum(Y);
+
+  sumY2V = [0.0]; for (n = Y) sumY2V! += n * n;
+  sumY2 = sumY2V!;
+  sumXYV = [0.0]; for (i, n = X) sumXYV! += n * Y[i];
+  sumXY = sumXYV!;
+
+  a, b = lr(X, Y);
+
+  return math.sqrt((sumY2 - b * sumY - a * sumXY) / (size - 2.0));
+};
+
+/// Returns linearity uncertainty of X-Y, making X equals to indexes of Y (from 0
+/// to 'Ysize - 1' both inclusive)
+/// NOTE: Y.size() > 0.
+/// \[f.] -> f
+lerrSeq = \Y -> {
+  X = []; for (i, n = Y) X.push(math.itof(i));
+  return lerr(X, Y);
+};
+
+/// Returns Pearson correlation coefficient of X-Y (being X the independent
+/// variable).
+/// NOTE: Y.size() > 0.
+/// NOTE: X.size() > 0 and X.size() == Y.size().
+/// \[f.], [f.] -> f
+corr = \:arr X, :arr Y -> {
+  size1 = math.itof(arr.size(X) + 1);
+  avgX = avg(X);
+  avgY = avg(Y);
+  if (X.size() != Y.size())
+    sys.throw(str.fmt("X size (%v) != Y size (%v)", [X.size(), Y.size()]));
+
+  sumXYV = [0.0]; for (i, n = X) sumXYV! += (n - avgX) * (Y[i] - avgY);
+  cov = sumXYV! / size1;
+
+  sumX2V = [0.0]; for (i, n = X) sumX2V! += (n - avgX) * (n - avgX);
+  desX = math.sqrt(sumX2V! / size1);
+
+  sumY2V = [0.0]; for (i, n = Y) sumY2V! += (n - avgY) * (n - avgY);
+  desY = math.sqrt(sumY2V! / size1);
+
+  return cov / (desX * desY);
+};
+
+/// Returns Pearson correlation coefficient of X-Y, making X equals to indexes of Y (from 0
+/// to 'Ysize - 1' both inclusive)
+/// NOTE: Y.size() > 0.
+/// \[f.] -> f
+corrSeq = \Y -> {
+  X = []; for (i, n = Y) X.push(math.itof(i));
+  return corr(X, Y);
+};

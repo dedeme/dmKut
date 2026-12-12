@@ -1,0 +1,41 @@
+// Copyright 12-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Transmission data.
+/// This record can come from regular annotations or for an addition.
+
+import "coAnn";
+import "add";
+
+/// Constructor.
+///   isAddition  : 'true' if the transmission is an addition.
+///   date        : Transmision date.
+///                 The last annotation + correction of 'Anns' or the own of
+///                 an addition.
+///   Anns        : Annotations of operation. Sorted by date (first original
+///                 and after correction).
+///                 Every annotation is a buy, but the last one + its correction,
+///                 which are a sale.
+///                 The sale is mandatory, but can be no buys.
+///   stocks      : Stocks in porfolio after the operation
+///   transmission: Sum of sale cash.
+///   acquisition : Sum of buy cash.
+///   profits     : Operation profits.
+///   losses      : Operation losses.
+///   cause       : Cause when annotation come from addition.
+/// \b,s,[<coAnn>.],i,f,f,f,f -> <trans>
+new : isAddition, date, Anns,
+       stocks, transmission, acquisition, profits, losses, cause;
+
+/// \[*.] -> <trans>
+fromJs = \A -> return [
+    A[isAddition],
+    A[date],
+    arr.map(A[Anns], coAnn.fromJs),
+    math.ftoi(A[stocks]),
+    A[transmission],
+    A[acquisition],
+    A[profits],
+    A[losses],
+    A[cause]
+  ];;

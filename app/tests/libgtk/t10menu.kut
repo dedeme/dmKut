@@ -1,0 +1,115 @@
+// Copyright 26-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "libgtk/gtkApplication";
+import "libgtk/wg";
+import "libgtk/wgmenu";
+import "libgtk/gtkBox";
+
+app = gtkApplication.new("kut.libgtk.menu");
+
+app.run(\-> {
+  wg.setCss("""
+      .win-padding {
+        padding: 5px;
+      }
+      .big {
+        min-width: 40px;
+        min-height: 40px;
+      }
+      .hrule {
+        border-bottom: solid #c9c9c9 1px;
+      }
+      .button {
+        min-width: 150px;
+      }
+    """);
+
+  win = wg.newWindow(app);
+
+  mkBody = \:gtkBox bx, sel1 -> {
+
+    mkBody2 = \:gtkBox bx, sel2 -> {
+
+      mkBody3 = \:gtkBox bx, sel3 -> {
+        m3 = wgmenu.new(
+          [ ["lb1", [\-> mkBody3(bx, "lb1");]],
+            ["·", []],
+            ["lb2", [\-> mkBody3(bx, "lb2");]]
+          ],
+          true, sel3
+        );
+
+        lb = wg.newLabel().text(sel3 == "lb1"
+          ? "Label 1"
+          : "Label 2"
+        );
+
+        bx.set(wg.newBoxv()
+          .add(m3)
+          .add(lb)
+        );
+      };
+
+      m2 = wgmenu.new(
+        [ ["<b>OPTIONS</b>", []],
+          ["======", []],
+          ["", []],
+          ["M2Op1", [\-> mkBody2(bx,"M2Op1");]],
+          ["M2Op2", [\-> mkBody2(bx, "M2Op2");]],
+          ["--------------", []],
+          ["M2Op3", [\-> mkBody2(bx, "M2Op3");]]
+        ], false, sel2
+      );
+
+      body = gtkBox.new();
+      mkBody3(body, switch(sel2) {
+        "M2Op1": "lb1";
+        default: "lb2";
+      });
+      bx.set(wg.newBox()
+        .add(wg.valign(m2, "top"))
+        .add(wg.newVseparator())
+        .add(body.box)
+      );
+    };
+
+    m1 = wgmenu.new(
+      [ ["M1Op1", [\-> mkBody(bx, "M1Op1");]],
+        ["·", []],
+        ["M1Op2", [\-> mkBody(bx, "M1Op2");]],
+        ["·", []],
+        ["M1Op3", [\-> mkBody(bx, "M1Op3");]],
+        ["|", []],
+        ["❎", [\->win.close();]]
+      ], true, sel1
+    );
+
+    body = gtkBox.new();
+    mkBody2(body, switch (sel1) {
+      "M1Op1": "M2Op1";
+      "M1Op2": "M2Op2";
+      default: "M2Op3";
+    });
+    bx.set(wg.newBoxv()
+      .css("win-padding")
+      .add(wg.halign(m1, "left"))
+      .add(wg.newHseparator())
+      .add(body.box)
+    );
+  };
+
+
+  body = gtkBox.new();
+  mkBody(body, "M1Op1");
+  win
+    .text("Menus")
+    .size(400, 200)
+    .add(body.box)
+    .present()
+  ;
+
+});
+
+app.close();
+

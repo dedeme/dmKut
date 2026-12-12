@@ -1,0 +1,43 @@
+// Copyright 13-Apr-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Strategy simple test.
+
+import "libmkt/models";
+import "libmkt/model";
+import "libmkt/quotes";
+import "libmkt/strategy";
+import "libmkt/stRs";
+import "extDb/quotesDb";
+import "data/simParams";
+
+/// Returns
+///   {{ref:f, orders:i, hassets:f, hwithdrawals:f, cash:f,
+///     buys:i, sales:i, profits:f}.} ::
+///     {modelId: Rs}
+/// \{s.} -> {s.}
+run = \Rq -> {
+  :quotes qts = quotesDb.readC();
+  List = models.list();
+
+  MdRs = {}; // {s.} {ref:f, orders:i, hassets:f, hwithdrawals:f, cash:f,
+            //        buys:i, sales:i, profits:f}.}
+  for (:model md = List) {
+    Params = simParams.paramBases(md.id);
+    Refs = md.refs(qts, Params);
+    :stRs Rs = strategy.open(qts, Refs);
+
+    MdRs.put(md.id, js.w({
+      ref: arr.reduce(arr.peek(Refs), 0.0, \r, e -> return r + e;),
+      orders: math.itof(arr.size(Rs.Orders)),
+      hassets: arr.peek(Rs.Hreals),
+      hwithdrawals: arr.peek(Rs.Hwithdrawals),
+      cash: Rs.cash,
+      buys: math.itof(arr.size(arr.peek(Rs.Buys))),
+      sales: math.itof(arr.size(arr.peek(Rs.Sales))),
+      profits: arr.peek(Rs.Profits)
+    }));
+  }
+
+  return MdRs;
+};

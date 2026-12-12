@@ -1,0 +1,48 @@
+// Copyright 08-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Page of fixed incomes auctions.
+
+import "libKtWeb/rp";
+import "data/opr";
+import "data/ann";
+import "fns";
+import "cts";
+
+/// \{*.} -> s
+process = \Rq -> {
+
+  switch (Rq\rq) {
+    "codes": {
+      :arr Years = file.dir(cts.accDiariesPath);
+      y = Years.reduce(Years[0], \r, y -> return y > r ? y : r;);
+      Table = js.r(file.read(file.cat(cts.accDiariesPath, [y])));
+      Codes = []; // [s.]
+      for (:ann a = Table[1]) {
+        switch (a.type()) {
+          opr.stfxT, opr.ofxT, opr.osfxT:
+            Codes.push(a.fixedCode());
+          opr.cfxT: {
+            code = a.fixedCode();
+            Codes.filterIn(\c -> return c != code;);
+          }
+        }
+      }
+      return rp.mk({ Codes });
+    }
+    "result", "page": {
+      code = Rq\code;
+      pgCode = "let-tesoro-desc-" + code[9:11] + "-" + code[7:9] +
+        "-20" + code[5:7] + "-" + str.toLower(code);
+      t0 = time.now();
+      url, result = fns.gd(Rq\source, Rq\rq, pgCode);
+      t = time.now();
+      return rp.mk({
+        url: url,
+        tm : t - t0,
+        result: result
+      });
+    }
+    default: sys.throw("Value of rq (" + Rq\rq + ") is not valid");
+  }
+};

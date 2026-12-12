@@ -1,0 +1,154 @@
+// Copyright 01-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+hV = [24];
+wV = [78];
+
+
+// \i -> s
+mkBlank = \n ->
+  return arr.fromIter(iter.map([0:n], \i -> return " ";)).join("");;
+
+// ch has only one character
+// \i, s -> s
+mkChar = \n, ch ->
+  return arr.fromIter(iter.map([0:n], \i -> return ch;)).join("");;
+
+/// \[[s.].] -> s
+win = \:arr Rows -> {
+  Lines = []; // [s.]
+  for (R = Rows) for (l = R) Lines.push(l);
+  return Lines.join("\n");
+};
+
+/// rowAlign is l | c | r | <digit>
+/// Each fieldAlign is t | m | b
+/// \s, s, [[s.].] -> [s.]
+row = \rowAlign, :str fieldAligns, :arr Fields -> {
+  len = fieldAligns.len();
+  sz = Fields.size();
+  if (sz == 0) return [""];
+  :arr FAligns = len == 0
+    ? arr.fromIter(iter.map([0:sz], \i -> return "m";))
+    : sz > len
+      ? fieldAligns.split("") +
+        arr.fromIter(iter.map([len:sz], \i -> return "m";))
+      : fieldAligns.split("")[:sz]
+  ;
+
+  nLinesV = [1];
+  wRowV = [0];
+  for (:arr F = Fields) {
+    if (F.size() > nLinesV!) nLinesV! = F.size();
+    wRowV! += str.len(F[0]);
+  }
+  nLines = nLinesV!;
+  extra0 = wV! - wRowV!;
+  extra = extra0 < 0 ? 0 : extra0;
+  switch (rowAlign) {
+    "l": {}
+    "c": {
+      FAligns.unshift("m");
+      Fields.unshift(separator(extra / 2));
+    }
+    "r": {
+      FAligns.unshift("m");
+      Fields.unshift(separator(extra));
+    }
+    default: {
+      nOp = math.stoi(rowAlign);
+      if (!!nOp) {
+        n = nOp!;
+        if (n >= 0 & n <= sz) {
+          FAligns.insert(n, "m");
+          Fields.insert(n, separator(extra));
+        }
+      }
+    }
+  }
+
+  Ls = []; // [[s.].]
+  for (i = 0:nLines) Ls.push([]);
+
+  for (i, :arr F = Fields) {
+    sz = F.size();
+    w = str.len(F[0]);
+    blank = mkBlank(w);
+
+    extra = nLines - sz;
+    up = switch(FAligns[i]) {
+      "t": 0;
+      "b": extra;
+      default: extra / 2;
+    };
+
+    for (i = 0:up) arr.push(Ls[i], blank);
+    for (i = up:up+sz) arr.push(Ls[i], F[i - up]);
+    for (i = up+sz:nLines) arr.push(Ls[i], blank);
+  }
+  return Ls.map(\:arr L -> return " " + L.join(""););
+};
+
+/// \i, s, s -> [s.]
+button = \n, key, text -> {
+  key = key[:2];
+  klen = str.len(key);
+  tlen = str.len(text);
+  nIn = n < klen + 5 ? klen + 1 : n - 4;
+
+  return [
+    "+-(" + key + ")" + mkChar(nIn - klen - 1, "-") + "+",
+    "| " +
+      (tlen < nIn ? mkChar((nIn - tlen) / 2, " ") : "") +
+      text[0:nIn] +
+      (tlen < nIn ? mkChar(nIn - tlen - (nIn - tlen) / 2, " ") : "") +
+      " |",
+    "+" + mkChar(nIn + 2, "-") + "+"
+  ];
+};
+
+/// Each entry is [type, key, text].
+/// 'type' is '+' | '-' | '/'.
+/// Blank <key> makes a separator using the 'type' value and ignoring
+/// 'text'.
+/// \[[s, s, s].] -> [s.]
+check = \Entries -> {
+  maxKeyV = [0];
+  maxTextV = [0];
+  for (E = Entries) {
+    :str key = E[1][:2];
+    :str text = E[2];
+    maxKeyV! = key.len() > maxKeyV! ? key.len() : maxKeyV!;
+    maxTextV! = text.len() > maxTextV! ? text.len() : maxTextV!;
+  }
+
+  w = 5 + maxKeyV! + maxTextV!;
+  Ls = []; // [s.]
+  for (E = Entries) {
+    type = E[0];
+    :str key = E[1];
+    :str text = E[2];
+    if (key == "")
+      Ls.push(mkChar(w, type));
+    else
+      Ls.push(switch (type) {
+        "+", "-", "/":
+          type + " (" +
+          key + ") " +
+          text +
+          mkBlank(w - 5 - key.len() - text.len());
+        default: mkChar(w, type);
+      });
+  }
+  return Ls;
+};
+
+/// \i -> [s.]
+separator = \n -> return [mkBlank(n)];;
+
+/// \s -> [s.]
+title = \tx -> return [" " + tx + " ", mkChar(str.len(tx) + 2, "=")];;
+
+/// \s -> [s.]
+text = \tx -> return [tx];;
+

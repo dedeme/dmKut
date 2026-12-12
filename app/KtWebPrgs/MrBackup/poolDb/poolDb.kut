@@ -1,0 +1,170 @@
+// Copyright 29-Apr-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Pool data base functions.
+
+import "libdm/log";
+import "cts";
+import "update";
+
+/// Reads file 'file.txt' in 'pool/dir', returning '[]' if it is not found
+/// or not valid.
+/// \s, s, s -> ([s]|[])
+readPath = \pool, dir, f -> {
+  try {
+    return [js.r(file.read(f))];
+  } catch (e) {
+    log.error(str.fmt(
+      "El archivo 'file.txt' del directorio (%v)\n"+
+        "en el depósito (%v) no es válido.",
+      [dir, pool]
+    ));
+    return [];
+  }
+};
+
+/// Reads file.txt in 'pool/dir', testing the file and its directory,
+/// returning [] if it happends an error.
+/// \s, s -> ([s]|[])
+readPathTxt = \pool, dir -> {
+	d = file.cat(pool, [dir]);
+	if (!d.isDirectory()) {
+		log.error(str.fmt(
+			"Archivo (%v) del depósito (%v) no es un directorio.", [dir, pool]
+		));
+		return [];
+	}
+	p = d.cat(["path.txt"]);
+	if (!p.exists()) {
+		log.error(str.fmt(
+			"Falta 'file.txt' en (%v) del depósito (%v).", [dir, pool]
+		));
+		return [];
+	}
+	pathOp = readPath(pool, dir, p);
+	if (!pathOp) return [];
+  :file pth = pathOp!;
+
+	if (!pth.isDirectory()) {
+		log.error(str.fmt(
+			"El archivo de 'file.txt' (%v)\n" +
+				"en (%v) del depósito (%v) no es un directorio.",
+			[pth, dir, pool]
+		));
+		return [];
+	}
+	return [pth];
+};
+
+/// Adds directory
+/// \s -> ()
+addDir = \id -> {
+	for (pool = cts.MrBackupTargets) {
+		file.cat(pool, [id])
+      .mkdir()
+      .cat(["path.txt"])
+      .write(js.w(""))
+    ;
+	}
+};
+
+/// Delete a directory
+/// \s -> ()
+delete = \id -> {
+	for (pool = cts.MrBackupTargets)
+		file.cat(pool, [id]).del();
+};
+
+/// Changes directory identifier.
+/// \s, s -> ()
+changeDir = \oldId, newId -> {
+	for (pool = cts.MrBackupTargets) {
+		d = file.cat(pool, [oldId]);
+		if (d.isDirectory()) {
+			newD = file.cat(pool, [newId]);
+			d.rename(newD);
+		}
+	}
+};
+
+/// Changes directory calification of big.
+/// \s -> ()
+changeBig = \id -> {
+	f = file.cat(cts.MrBackupTargets[0], [id, "big"]);
+	exists = f.exists();
+
+	for (pool = cts.MrBackupTargets) {
+		f2 = file.cat(pool, [id, "big"]);
+		if (exists) f2.del();
+		else f2.write("");
+	}
+};
+
+/// Changes file.txt
+/// \s, s -> ()
+changePath = \id, newPath -> {
+	for (pool = cts.MrBackupTargets) {
+		d = file.cat(pool, [id]);
+		if (d.isDirectory())
+			d.cat(["path.txt"]).write(js.w(newPath));
+	}
+};
+
+/// Shows every pool directory.
+/// \s -> ()
+showDirs = \id -> {
+	for (e = cts.MrBackupTargets) {
+		d = file.cat(e, [id]);
+    thread.run(\->
+      sys.cmd("thunar", [d.isDirectory() ? d : e]);
+    );
+	}
+  sys.sleep(500);
+};
+
+/// Update backups of a directory.
+/// \s -> ()
+updateDir = \id -> {
+	for (pool = cts.MrBackupTargets)
+		update.updateDir(pool, id);
+};
+
+/// Copies other directory to base.
+/// \s -> ()
+copyToBase = \id -> {
+	sourceV = [""];
+	for (i = 1:arr.size(cts.MrBackupTargets)) {
+		:file pool = cts.MrBackupTargets[i];
+		d = pool.cat([id]);
+		if (d.isDirectory()) {
+			sourceV! = pool;
+			break;
+		}
+	}
+	if (sourceV! != "" & sourceV! != cts.MrBackupTargets[0])
+		file.cat(sourceV!, [id]).copy(cts.MrBackupTargets[0]);
+};
+
+/// Copies base to other directories.
+/// \s -> ()
+copyFromBase = \id -> {
+	source = file.cat(cts.MrBackupTargets[0], [id]);
+	if (source.isDirectory()) {
+		for (i = 1:arr.size(cts.MrBackupTargets)) {
+			:file pool = cts.MrBackupTargets[i];
+			pool.cat([id]).del();
+			source.copy(pool);
+		}
+	}
+};
+
+/// Creates file.txt
+/// \s -> ()
+createPathTxt = \id -> {
+	for (pool = cts.MrBackupTargets) {
+		d = file.cat(pool, [id]);
+		if (d.isDirectory())
+			d.cat(d, ["path.txt"]).write(js.w(""));
+	}
+};
+

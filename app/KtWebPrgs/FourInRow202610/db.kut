@@ -1,0 +1,26 @@
+// Copyright 01-Sep-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Data base.
+
+import "cts";
+
+machinePath = file.cat(cts.dataPath, ["machines"]);
+
+/// Initialize data base
+/// \ -> ()
+init = \ -> {
+  if (!machinePath.exists()) {
+    machinePath.mkdir();
+    return;
+  }
+  sys.throw("Data base already created");
+};
+
+/// Writes machine data.
+/// \s, s -> ()
+writeMachine = \id, data -> machinePath.cat(id + ".tb").write(data);;
+
+/// Revmove machine.
+/// \s -> ()
+removeMachine = \id -> machinePath.cat(id + ".tb").del();;

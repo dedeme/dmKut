@@ -1,0 +1,258 @@
+// Copyright 13-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Dialog to modify data of normal company.
+
+import "libtrm/cc";
+import "libtrm/wg";
+import "libtrm/wln";
+import "libtrm/win";
+import "libtrm/dlist";
+import "data/pgrs";
+import "data/coData";
+import "data/coAnn";
+import "data/trans";
+import "data/add";
+import "data/aerror";
+import "db/aerrorsTb";
+import "additionUi";
+import "correctionUi";
+import "db";
+import "ui";
+import "i18n";
+
+II = i18n.tlt;
+
+lsep = wln.new(" | ");
+
+// entry Types
+// i
+etrans, eann, esep, ehead=;
+
+// trans entry
+// \b,b,i,f,f,f,f,s -> <tentry>
+tentry : tIsAdd, tstocks, ttrans, tacq, tprof, tlosses, tcause;
+
+// ann entry
+// \b,i,f,f,s
+aentry : aIsCrr, aIsBuy, astocks, acash, afees, acause;
+
+// \i, s, i, (<tentry>|<tentry>) -> <entry>
+entry : fnIx, edate, etype, edata;
+
+// \<entry> -> <field>
+entryToField = \e -> {
+  if (e[etype] == esep) return [" "];
+  if (e[etype] == ehead) return e[edata];
+
+  d = e[edata];
+  rest = e[etype] == etrans
+    ?
+      wln.new(d[tIsAdd] ? cc.wesc : "=") + lsep +
+      ui.fnn1(d[tstocks]) + lsep +
+      wln.fromBlank(10) + lsep +
+      wln.fromBlank(10) + lsep +
+      ui.fnn2(d[ttrans]) + lsep +
+      ui.fnn2(d[tacq]) + lsep +
+      ui.fnn2(d[tprof]) + lsep +
+      ui.fnn2(d[tlosses])
+    :
+      wln.new(d[aIsCrr]
+        ? cc.wesc
+        : d[aIsBuy]
+          ? "-"
+          : "+") + lsep +
+      ui.fnn1(d[astocks]) + lsep +
+      ui.fnn2(d[acash]) + lsep +
+      ui.fnn24(d[afees]) + lsep +
+      wln.fromBlank(10) + lsep +
+      wln.fromBlank(10) + lsep +
+      wln.fromBlank(10) + lsep +
+      wln.fromBlank(10)
+  ;
+  return
+    wln.new(e[fnIx] >= 0 ? "(" + ui.itos(e[fnIx] ) + ")" : "   ") + lsep +
+    wln.new(time.toIso(time.fromStr(e[edate])!)) + lsep +
+    rest
+  ;
+};
+
+/// Edits fake company.
+/// Returns: ([CompannData] | [[]] (when removing) | [] (when escape))
+///   year : Current year.
+///   nick : Nick to edit.
+/// \s, s, <coData> -> <pgrs>
+run = \year, nick -> {
+  cdtV = [db.update()[nick]];
+  pgrsV = [pgrs.noAction()];
+  while () {
+    if (pgrs.isUpdate(pgrsV!)) {
+      cdtV! = db.update()[nick];
+      pgrsV! = pgrs.noAction();
+    }
+    :coData cdt = cdtV!;
+
+    Fns = []; // [(\->()).]
+    L = [
+      entry(-1, "", ehead,
+        wln.new("   ") + lsep +
+        wln.new(II("Date")).align(wln.center, 10) + lsep +
+        wln.new(" ") + lsep +
+        ui.fn1(II("Stk.")) + lsep +
+        ui.fn2(II("Cash")) + lsep +
+        ui.fn2(II("Fees")) + lsep +
+        ui.fn2(II("Trans.")) + lsep +
+        ui.fn2(II("Acq.")) + lsep +
+        ui.fn2(II("Prof.")) + lsep +
+        ui.fn2(II("Losses"))
+      ),
+      entry(-1, "", ehead, wln.new(str.replace(
+        "--- | ---------- | - | ------ | ---------- | ----------" +
+          " | ---------- | ---------- | ---------- | ----------",
+        "-", cc.wh)
+      ))
+    ];
+    lIxV = [0];
+    tsize1 = arr.size(cdt.Trans) - 1;
+    for (i, :trans t = cdt.Trans) {
+      asize1 = arr.size(t.Anns) - 1;
+      for (i, :coAnn a = t.Anns) {
+        d = aentry(
+          a.isCorrection, asize1 != i, a.stocks, a.cash, a.fees, a.cause
+        );
+        if (a.isCorrection) {
+          L.push(entry(-1, a.date, eann, d));
+        } else {
+          Fns.push(\ -> {
+            correctionUi.run(year, nick, t.date, a.id);
+            pgrsV! = pgrs.update();
+          });
+          L.push(entry(lIxV!, a.date, eann, d));
+          lIxV! += 1;
+        }
+      }
+      d = tentry(
+        t.isAddition, t.stocks, t.transmission, t.acquisition,
+        t.profits, t.losses, t.cause
+      );
+      if (t.isAddition) {
+        Fns.push(\ -> {
+          additionUi.run(
+            year,
+            arr.map(cdt.Trans, \:trans t -> return t.date;),
+            add.new(
+              t.date, nick, t.stocks, t.transmission, t.acquisition,
+              t.profits, t.losses, t.cause
+            )
+          );
+          pgrsV! = pgrs.update();
+        });
+        L.push(entry(lIxV!, t.date, etrans, d));
+        lIxV! += 1;
+      } else {
+        L.push(entry(-1, t.date, etrans, d));
+      }
+      if (i != tsize1)
+        L.push(entry(-1, "", ehead, wln.new(str.replace(
+          "--- | ---------- | - | ------ |  --------- | ----------" +
+            " |  --------- |  --------- |  --------- |  ---------",
+          "-", cc.wh)
+        )));
+    }
+
+    tlist = dlist.new(L, 45);
+
+    // SUMMARY ---------------------------------------------
+
+    Summary = [
+        ui.fn1(II("Stk.")) + lsep +
+        ui.fn2(II("Trans.")) + lsep +
+        ui.fn2(II("Acq.")) + lsep +
+        ui.fn2(II("Prof.")) + lsep +
+        ui.fn2(II("Losses"))
+      ,
+      wln.new(
+        "------" + " | " +
+        "----------" + " | " +
+        "----------" + " | " +
+        "----------" + " | " +
+        "----------"
+      ),
+        ui.fnn1(cdt.stocks) + lsep +
+        ui.fnn2(cdt.transmission) + lsep +
+        ui.fnn2(cdt.acquisition) + lsep +
+        ui.fnn2(cdt.profits) + lsep +
+        ui.fnn2(cdt.losses)
+
+    ];
+
+    // ERROR ENTRY -----------------------------------------
+
+    Eentry = wg.entry(60, "", II("Error"), cdt.error);
+
+    // LIST ------------------------------------------------
+
+    List = arr.map(tlist.clip(), entryToField);
+
+    // WIN -------------------------------------------------
+
+    bar = wln
+      .new(
+        cc.wh + cc.wh + " (" + cc.wesc + ") " +
+        II("Close") + " " +
+        cc.wh + cc.wh + " (f2) " + II("Edit error") + " " +
+        cc.wh + cc.wh + " (+) " + II("Add transaction") + " " +
+        cc.wh + cc.wh + " (a-" + ui.itos(lIxV! - 1) + ") " +
+          II("Select annotation") + " "
+      )
+      .alignChar(wln.left, win.getWidth(), cc.wh)
+    ;
+
+    win.new(
+      ui.getHeader() + [
+        win.row("", "", [wg.frame(wg.label(nick))]),
+        win.row("", "", [wg.frame(Summary)]),
+        win.row("", "", [Eentry]),
+        win.hrule(" "),
+        win.row("l", "", [[bar]]),
+        win.row("", "", [wg.frame(List)])
+      ]
+    ).print();
+
+    // ENTRY -----------------------------------------------
+
+    e = sys.readChar();
+
+    switch (e) {
+      cc.f2: {
+        code, value = ui.readField(II("Error"), cdt.error);
+        if (code == cc.enter) {
+          Es = arr.filter(
+            aerrorsTb.read(year),
+            \:aerror e -> return e.nick != nick;
+          );
+          Es.push(aerror.new(nick, value));
+          aerrorsTb.write(year, Es);
+          pgrsV! = pgrs.update();
+        }
+      }
+      "+": {
+        additionUi.run(
+          year,
+          arr.map(cdt.Trans, \:trans t -> return t.date;),
+          add.new(
+            "", nick, 0, 0.0, 0.0, 0.0, 0.0, II("Tresure extra annotation")
+          )
+        );
+        pgrsV! = pgrs.update();
+      }
+      cc.esc: return pgrs.update();
+      default: {
+        ix = ui.stoi(e);
+        if (ix >= 0 & ix < lIxV!) {
+          Fns[ix]();
+        }
+      }
+    }
+  }
+};

@@ -1,0 +1,49 @@
+// Copyright 11-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// 'irpfstocks' annotation, gotten from stocks annotation (<ann0>)
+
+import "ann0";
+
+/// Constructor.
+///   id    : Annotation identifier.
+///   isSale : 'true' if sale annotation.
+///   date  : Operation date in format YYYYMMDD
+///   nick  : Company nick.
+///   stocks: Stocks bought/sold
+///   fees  : Effective paid fees.
+///   cash  : Effective expenses.
+/// \i,b,s,s,i,f,f -> <ann>
+new : id, isSale, date, nick, stocks, fees, cash;
+
+/// \[*.] -> <ann>
+fromJs = \A -> return [
+    math.ftoi(A[id]),
+    A[isSale],
+    A[date],
+    A[nick],
+    math.ftoi(A[stocks]),
+    A[fees],
+    A[cash]
+  ];;
+
+/// Converter of annotations.
+/// \[<ann0>.] -> [<ann>.]
+fromStocks = \Anns -> {
+  Rs = []; // [<ann>.]
+  for (:ann0 aJs = Anns) {
+    a = aJs.fromJs();
+    Rs.push(new(
+      a.id,
+      a.isSale,
+      a.date,
+      a.nick,
+      a.stocks,
+      math.abs(math.itof(a.stocks) * a.price - a.cash),
+      a.cash
+    ));
+  }
+  return Rs;
+};
+
+

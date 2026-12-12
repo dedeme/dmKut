@@ -1,0 +1,27 @@
+// Copyright 06-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Control codes text.
+
+import "libtrm/cc";
+
+/// \ -> ()
+run = \ -> {
+  sys.println("Pulsar 'x' para terminar");
+  sys.println("normal"+ cc.wsbol + "negrita" + cc.wsnor + "normal" +
+    cc.wsund + "subrayado" + cc.wxund + "normal");
+  while () {
+    e = sys.readChar();
+    bs = bytes.fromStr(e);
+    if (e == "x") break;
+    switch (e) {
+      cc.ins, cc.del, cc.home, cc.end,
+      cc.pgup, cc.pgdn, cc.f7, cc.f8,
+      cc.f9, cc.f10, cc.f11, cc.f12 : sys.println("Found");
+    }
+    if (bs.get(0) <= 32)
+      sys.println(str.fmt("(%v)%v", [math.itos(bs.get(0)), bs.drop(1).toStr()]));
+    else
+      sys.println(e);
+  }
+};

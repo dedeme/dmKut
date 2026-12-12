@@ -1,0 +1,25 @@
+// Copyright 12-Mar-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Module page.
+
+import "libKtWeb/rp";
+import "readers/mdReader";
+import "data/doc";
+
+/// Process request.
+/// \{*.} -> s
+process = \Rq -> {
+  switch (Rq\rq) {
+    "doc": {
+      pack, path : Rq;
+      docOp = mdReader.read(pack, path);
+      return rp.mk({
+        docOp
+      });
+    }
+    default: sys.throw("Value of rq (" + Rq\rq + ") is not valid");
+  }
+};
+
+

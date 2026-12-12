@@ -1,0 +1,25 @@
+// Copyright 14-Dec-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Constants.
+
+import "libKtWeb/global";
+
+/// Application name.
+/// s
+appName = "Menus";
+/// Application version.
+/// s
+version = "202512";
+/// Application path.
+/// s
+appPath = file.cat(global.root, ["prgs", appName, "kut"]);
+/// Data version.
+/// s
+dataVersion = "202512";
+/// Data path.
+/// s
+dataPath = file.cat(global.cgiRoot, [appName]);
+/// Days in historic (50 x 7)
+/// i
+historicDays = 350;

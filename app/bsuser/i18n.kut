@@ -1,0 +1,57 @@
+// Generate by kutI18n. Don't modify
+
+/// Internationalization management.
+
+esDic = {
+  "'-' is missing": "Falta '-'",
+  "Accept": "Aceptar",
+  "Cancel": "Cancelar",
+  "Change": "Cambiar",
+  "Data updated": "Datos actualizados",
+  "Password": "Contraseña",
+  "R4 id": "Id de R4",
+  "R4 password": "Contraseña de R4",
+  "Read": "Leer",
+  "Wrong password": "La contraseña es incorrecta"
+};
+/// \-> ()
+es = \-> Lang! = "es";;
+
+enDic = {
+  "'-' is missing": "'-' is missing",
+  "Accept": "Accept",
+  "Cancel": "Cancel",
+  "Change": "Change",
+  "Data updated": "Data updated",
+  "Password": "Password",
+  "R4 id": "R4 id",
+  "R4 password": "R4 password",
+  "Read": "Read",
+  "Wrong password": "Wrong password"
+};
+/// \-> ()
+en = \-> Lang! = "en";;
+
+//: \s -> {s.}
+dicByKey = \s -> return switch (s) {
+  "es": esDic;
+  "en": enDic;
+  default: "Unreachable";
+};;
+
+Lang = ["es"];
+/// \-> s
+getLang = \-> return Lang!;;
+
+/// \s -> s
+tlt = \s -> {
+  T = dic.get(dicByKey(Lang!), s);
+  return !T ? s : T!;
+};
+
+/// \s, [s.] -> s
+fmt = \tp, Rpls -> {
+  R = [tp];
+  for (i = 0:arr.size(Rpls)) R! = str.replace(R!, "%" + sys.toStr(i), Rpls[i]);
+  return R!;
+};

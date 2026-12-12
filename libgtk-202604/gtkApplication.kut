@@ -1,0 +1,24 @@
+// Copyright 09-Apr-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// GTK application.
+
+import "plgtk";
+import "wg";
+
+/// Create a new GTK application.
+///   id      : Application identifier.
+/// \s -> <gtkApplication>
+new = \id ->
+  return plgtk.exec("libkgtk_application_new", [id, plugin.closure()]);;
+
+/// Close GTK application and free memory.
+///   app: Application to close.
+/// \<gtkApplication> -> ()
+close = \app -> plgtk.run("libkgtk_application_close", [app]);;
+
+/// Start 'app' with arguments.
+///   app : Application to close.
+///   args: Application arguments.
+/// \<gtkApplication>, \->() -> ()
+run = \app, fn -> plgtk.run("libkgtk_application_run", [app, fn]);;

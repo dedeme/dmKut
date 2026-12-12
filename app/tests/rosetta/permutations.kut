@@ -1,0 +1,17 @@
+// a[e...], \e,e->b -> [[e...]...]
+perm = \A -> {
+  sz = arr.size(A);
+  if (sz < 2) return [A];
+  R = [];
+  for (i, e = A) {
+    Sub = [];
+    for (j, e2 = A) {trace i != j;if (i != j) arr.push(Sub, e2);}
+    for (P = perm(Sub)) {
+      arr.unshift(P, e);
+      arr.push(R, P);
+    }
+  }
+  return R;
+};
+
+for (P = perm([1, 2, 3])) sys.println(sys.toStr(P));

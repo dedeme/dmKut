@@ -1,0 +1,68 @@
+// Copyright 03-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Entries
+
+import "libtrm/wg";
+import "main";
+import "i18n";
+
+II = i18n.tlt;
+IIf = i18n.fmt;
+
+/// \ -> ()
+run2 = \List -> {
+  while () {
+    Rows = [];
+    for (i, E = List) {
+      Rows.push(wg.row("", "", [
+        wg.text(9, "", "([e|d]" + math.itos(i) + ")"),
+        wg.text(15, "", E[0]),
+        wg.text(3, "c", "|"),
+        wg.text(15, "", E[1]),
+        wg.text(3, "c", "|"),
+        wg.text(5, "r", E[2]),
+        wg.text(3, "c", "|"),
+        wg.text(25, "", E[3])
+      ]));
+    }
+
+    sys.println(wg.win([
+      wg.row("", "", [
+          wg.entry(20, "", "Name", "Peter"),
+          wg.separator(2),
+          wg.entry(25, "s", "Surname", "Smith"),
+          wg.separator(2),
+          wg.entry(11, "a", "Age", "")
+        ]),
+      wg.hrule(" "),
+      wg.row("", "", [
+          wg.entry(74, "d", "Address", "Avd. Cayo Novo, 3")
+        ]),
+      wg.row("r", "", [
+          wg.button(15, "0", "Cancel"),
+          wg.separator(2),
+          wg.button(15, "1", "Accept")
+        ]),
+      wg.hrule("-")
+      ] +
+        Rows
+      ));
+    sys.print("\n: ");
+    e = str.trim(sys.readLine());
+
+    switch (e) {
+    //    "1": t01Rows.run();
+      "0": break;
+      default: {
+        sys.print(IIf(II("\n'%0' wrong option."), [e]));
+        main.pressEnter();
+      }
+    }
+  }
+};
+
+/// \ -> ()
+run = \ -> {
+  run2([["Peter", "Winter", "ñññññññ", "C/ Cayos, 33"]]);
+};

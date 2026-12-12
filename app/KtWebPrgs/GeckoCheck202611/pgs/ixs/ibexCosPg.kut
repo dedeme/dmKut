@@ -1,0 +1,24 @@
+// Copyright 28-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Page of ibex companies list.
+
+import "libKtWeb/rp";
+import "fns";
+
+/// \{*.} -> s
+process = \Rq -> {
+  switch (Rq\rq) {
+    "result", "page": {
+      t0 = time.now();
+      url, result = fns.gd(Rq\source, Rq\rq, []);
+      t = time.now();
+      return rp.mk({
+        url: url,
+        tm : t - t0,
+        result: result
+      });
+    }
+    default: sys.throw("Value of rq (" + Rq\rq + ") is not valid");
+  }
+};

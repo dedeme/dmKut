@@ -1,0 +1,37 @@
+// Copyright 08-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Page of historic quotes.
+
+import "libKtWeb/rp";
+import "fns";
+import "cts";
+
+/// \{*.} -> s
+process = \Rq -> {
+  switch (Rq\rq) {
+    "codes": {
+      CosTb = js.r(file.read(cts.cosTbPath));
+      svCodesTb = js.r(file.read(cts.svCodesPath));
+      NkCode = svCodesTb["YAHOO"];
+      Codes = [];
+      for (COk = CosTb[1]) {
+        c, ok = COk;
+        if (ok) Codes.push(NkCode[c]);
+      }
+      return rp.mk({ Codes });
+    }
+    "result", "page": {
+      code = Rq\code;
+      t0 = time.now();
+      url, result = fns.gd(Rq\source, Rq\rq, code);
+      t = time.now();
+      return rp.mk({
+        url: url,
+        tm : t - t0,
+        result: result
+      });
+    }
+    default: sys.throw("Value of rq (" + Rq\rq + ") is not valid");
+  }
+};

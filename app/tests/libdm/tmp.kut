@@ -1,0 +1,3 @@
+import "libdm/ext";
+
+sys.println(ext.ss());

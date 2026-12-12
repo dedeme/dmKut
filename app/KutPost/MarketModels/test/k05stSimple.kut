@@ -1,0 +1,27 @@
+// Copyright 09-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Strategy simple test.
+
+import "libmkt/models";
+import "libmkt/model";
+import "libmkt/cquotes";
+import "libmkt/strategy";
+import "extDb/quotesDb";
+import "data/simParams";
+
+/// Returns
+///   {{sales: f, cash: f, assets: f, rfAssets: f}.} :: {modelId: Rs}
+/// \{s.} -> {s.}
+run = \Rq -> {
+  qts = quotesDb.readC();
+  List = models.list();
+
+  MdRs = {}; // {s.}
+  for (:model md = List) {
+    Params = simParams.paramBases(md.id);
+    Refs = md.refs(qts, Params);
+    MdRs.put(md.id, js.w(strategy.openSimple(qts, Refs)));
+  }
+  return MdRs;
+};

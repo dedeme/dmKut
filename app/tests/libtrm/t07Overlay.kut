@@ -1,0 +1,66 @@
+// Copyright 05-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Dlist
+
+import "libtrm/cc";
+import "libtrm/wg";
+import "libtrm/ttxt";
+import "libtrm/dlist";
+import "i18n";
+
+II = i18n.tlt;
+IIf = i18n.fmt;
+
+/// \ -> ()
+run = \ -> {
+  big = ttxt.new(0, 0,
+    "********************************************************************\n" +
+    "********************************************************************\n" +
+    "********************************************************************\n" +
+    """
+      Usar:
+      Flechas left and righ to change overlay parameters.
+      RePg - avPg to change Background
+      Escape para terminar.
+    """ +
+    "********************************************************************\n" +
+    "********************************************************************\n" +
+    "********************************************************************"
+    ).toField()
+  ;
+  small = wg.frame(ttxt.new(40, 0,
+    """
+      Usar:
+      Flechas left and righ to change overlay parameters.
+      RePg - avPg to change Background
+      Escape para terminar."""
+    ).toField()
+  );
+  backV = [big];
+  foreV = [small];
+  valignV = ["m"];
+  halignV = ["c"];
+
+  while () {
+    sys.println(wg.win([backV!]));
+    wg.overlay(valignV!, halignV!, foreV!);
+
+    e = sys.readChar();
+    switch (e) {
+      cc.up: valignV! = switch (valignV!) {"b":"m"; default: "t";};
+      cc.down: valignV! = switch (valignV!) {"t":"m"; default: "b";};
+      cc.left: halignV! = switch (halignV!) {"r":"c"; default: "l";};
+      cc.right: halignV! = switch (halignV!) {"l":"c"; default: "r";};
+      cc.pgup: {
+        backV! = big;
+        foreV! = small;
+      }
+      cc.pgdn: {
+        backV! = small;
+        foreV! = big;
+      }
+      cc.esc: break;
+    }
+  }
+};

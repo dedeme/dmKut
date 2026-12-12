@@ -1,0 +1,22 @@
+// Copyright 13-Mar-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Configuration table.
+
+import "cts";
+import "data/conf";
+import "db";
+
+fpath = file.cat(cts.dataPath, ["conf.tb"]);
+
+/// Initializes table.
+/// \ -> ()
+init = \ -> if (!fpath.exists()) write(conf.newDefault());;
+
+/// Reads table.
+/// \ -> <conf>
+read = \ -> return js.r(fpath.read());;
+
+/// Writes table.
+/// \<conf> -> ()
+write = \o -> fpath.write(js.w(o));;

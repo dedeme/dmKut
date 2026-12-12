@@ -1,0 +1,65 @@
+// Copyright 26-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Label active to manage options.
+
+import "wg";
+import "gtkBox";
+
+menuCss = """
+  .wgmenu-link {
+    text-decoration: none;
+  }
+  """;
+setCssV = [false];
+
+/// Generic menu entry.
+///   label: Entry label.
+///   fnOp : Function to run when its option is clicked.
+/// \s, ([]|[\->()]) -> <menuEntry>
+newEntry : label, fnOp;
+
+/// Constructor. It returns the container widget box.
+///   Entries   : Menu options.
+///   horizontal: 'true' if the menu is horizontal. 'false' if its vertical.
+///   sel       : Label of the initial selected entry.
+/// \<gtkBox>, [<menuEntry>.], b, s -> <wg>
+new = \Entries, horizontal, sel -> {
+  if (!setCssV!) {
+    wg.setCss(menuCss);
+    setCssV! = true;
+  }
+
+  :gtkBox bx = gtkBox.new();
+  wg.focusable(bx.box, false);
+  setBx = \select -> {
+    tx = []; //[s]
+    for (i, e = Entries) {
+      lb = e[label];
+      fOp = e[fnOp];
+      if (!fOp) {
+        tx.push(lb);
+        continue;
+      }
+      if (lb == "") sys.throw("Menu option " + math.itos(i + 1) + " is empty");
+      if (lb == select) tx.push(lb);
+      else tx.push(
+          "<a href='op" + math.itos(i) + "' class='wgmenu-link'>" + lb + "</a>"
+        );
+    }
+    lbTx = tx.join(horizontal ? " " : "\n");
+    bx.set(wg.newLabel()
+      .html(lbTx)
+      .on(wg.link, \l -> {
+          ix = math.stoi(l[2:])!;
+          entry = Entries[ix];
+          setBx(entry[label]);
+          fn = entry[fnOp]!;
+          fn();
+        })
+    );
+  };
+  setBx(sel);
+  return bx.box;
+};
+

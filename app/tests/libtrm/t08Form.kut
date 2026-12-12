@@ -1,0 +1,125 @@
+// Copyright 10-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Dlist
+
+import "libtrm/cc";
+import "libtrm/wg";
+import "libtrm/ttxt";
+import "libtrm/readLine";
+import "i18n";
+
+II = i18n.tlt;
+IIf = i18n.fmt;
+
+
+/// \ -> ()
+run = \ -> {
+  help = IIf(
+    II("%0\n\n%1 : Enter\n%2 : Escape\nf2: Edit"),
+    [cc.italic("Hot Keys"), cc.wenter, cc.wesc]
+  );
+
+  // Form states
+  stInitial, stEdition=;
+  stV = [stInitial];
+
+  // Entries ids
+  eNone, eName, eAge=;
+  // Entry selected
+  eSelV = [eNone];
+
+  // Name field
+  nameV = [""];
+
+  // Age field
+  ageV = [""];
+
+  while () {
+    back = [
+      wg.row("c", "", [wg.title("Form")]),
+      wg.row("l","", [
+        wg.entry(15, "na", "Name", nameV!),
+        wg.separator(2),
+        wg.entry(8, "ag", "Age", ageV!)
+      ]),
+      wg.hrule(" "),
+      wg.hrule(" "),
+      wg.row("r","", [wg.button(10, "-", "Remove")]),
+      wg.row("r","", [
+        wg.button(10, cc.wesc, "Close"),
+        wg.separator(2),
+        wg.button(10, "+", "Add")
+      ])
+    ];
+
+    switch (stV!) {
+      stInitial: {
+        sys.println(wg.win(back));
+
+        e = sys.readChar();
+
+        switch (e) {
+          "-": {
+            if (wg.confirm(II("Accept"), II("Cancel"), "Remove field?"))
+              wg.alert(II("Accept"), "Fields can no be removed");
+          }
+          "+": {
+            wg.alert(II("Accept"), "Field add");
+            nameV! = "";
+            ageV! = "";
+          }
+          cc.f2: {
+            stV! = stEdition;
+            eSelV! = eNone;
+          }
+          cc.f1: wg.alert(II("Accept"), help);
+          "x", cc.esc: break;
+        }
+      }
+      stEdition: {
+        sys.println(wg.win(back));
+        switch (eSelV!) {
+          eNone: {
+            sys.println(IIf(
+              II("Select field to edit (%0 to cancel):"),
+              [cc.wesc]
+            ));
+            tx = readLine.run("");
+            switch (tx) {
+              "na": eSelV! = eName;
+              "ag": eSelV! = eAge;
+              "": stV! = stInitial;
+              default: wg.alert(II("Accept"), IIf(II("'%0' wrong option."), [tx]));
+            }
+          }
+          eName: {
+            sys.println("Name:");
+            name = readLine.run(nameV!);
+            if (name == "") wg.alert(II("Accept"), "Empty value not allowed");
+            else {
+              nameV! = name;
+              eSelV! = eAge;
+            }
+          }
+          eAge : {
+            sys.println("Age:");
+            age = readLine.run(ageV!);
+            if (age == "") wg.alert(II("Accept"), "Empty value not allowed");
+            else if (!math.stoi(age)) wg.alert(II("Accept"), "Value is not an integer");
+            else if (math.stoi(age)! < 0) wg.alert(II("Accept"), "Value can not ve negative");
+            else {
+              ageV! = age;
+              eSelV! = eNone;
+            }
+          }
+          cc.f2: {
+            stV! = stEdition;
+            eSelV! = eNone;
+          }
+          default: sys.throw("Unknown field identifier");
+        }
+      }
+    }
+  }
+};

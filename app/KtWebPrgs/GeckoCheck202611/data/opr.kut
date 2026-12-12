@@ -1,0 +1,50 @@
+// Copyright 04-Jan-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Accounting operatiom types.
+
+/// Sell operation type
+/// s
+seT = "se";
+/// Buy operation type
+/// s
+buT = "bu";
+/// Stock operation type
+/// s
+stT = "st";
+/// Open fixed income in primary market operation type
+/// s
+ofxT = "ofx";
+/// Open fixed income in secundary market operation type
+/// s
+osfxT = "osfx";
+/// Close fixed income operation type
+/// s
+cfxT = "cfx";
+/// Fixed income stock operation type
+/// s
+stfxT = "stfx";
+/// Income operation type
+/// s
+inT = "in";
+/// Withdrawal operation type
+/// s
+wiT = "wi";
+/// Profits operation type
+/// s
+prT = "pr";
+/// Fixed income profits operation type
+/// s
+prfxT = "prfx";
+/// Fees operation type
+/// s
+feT = "fe";
+/// Positive differences operation type
+/// s
+pdT = "pd";
+/// Negative differences operation type
+/// s
+ndT = "nd";
+
+
+

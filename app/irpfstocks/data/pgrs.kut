@@ -1,0 +1,37 @@
+// Copyright 12-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Page result.
+
+// i
+finishv, updatev, noActionv =;
+
+// Constructor.
+//   rs:
+// \i -> <prgs>
+new : rs;
+
+/// Constructor of finish action.
+/// \ -> <pgrs>
+finish = \ -> return new(finishv);;
+
+/// Constructor of update action.
+/// \ -> <pgrs>
+update = \ -> return new(updatev);;
+
+/// Constructor of finish noAction.
+/// \ -> <pgrs>
+noAction = \ -> return new(noActionv);;
+
+/// Returns 'true' if rs == finish.
+/// \<pgrs> -> b
+isFinish = \rs -> return rs! == finishv;;
+
+/// Returns 'true' if rs == update.
+/// \<pgrs> -> b
+isUpdate = \rs -> return rs! == updatev;;
+
+/// Returns 'true' if rs == noAction.
+/// \<pgrs> -> b
+isNoActionv = \rs -> return rs! == noActionv;;
+

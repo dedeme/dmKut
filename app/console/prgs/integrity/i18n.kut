@@ -1,0 +1,47 @@
+// Generate by kutI18n. Don't modify
+
+/// Internationalization management.
+
+esDic = {
+  "All": "Todos",
+  "\n'%0' wrong option.": "\nLa opción '%0' no es válida.",
+  "\nPress [enter] to continue.": "\nPulsar [entrar] para continuar.",
+  "cCheck": "pProbar",
+  "qQuit": "tTerminar"
+};
+/// \-> ()
+es = \-> Lang! = "es";;
+
+enDic = {
+  "All": "All",
+  "\n'%0' wrong option.": "\n'%0' wrong option.",
+  "\nPress [enter] to continue.": "\nPress [enter] to continue.",
+  "cCheck": "cCheck",
+  "qQuit": "qQuit"
+};
+/// \-> ()
+en = \-> Lang! = "en";;
+
+//: \s -> {s.}
+dicByKey = \s -> return switch (s) {
+  "es": esDic;
+  "en": enDic;
+  default: "Unreachable";
+};;
+
+Lang = ["es"];
+/// \-> s
+getLang = \-> return Lang!;;
+
+/// \s -> s
+tlt = \s -> {
+  T = dic.get(dicByKey(Lang!), s);
+  return !T ? s : T!;
+};
+
+/// \s, [s.] -> s
+fmt = \tp, Rpls -> {
+  R = [tp];
+  for (i = 0:arr.size(Rpls)) R! = str.replace(R!, "%" + sys.toStr(i), Rpls[i]);
+  return R!;
+};

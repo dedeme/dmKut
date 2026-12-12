@@ -1,0 +1,259 @@
+// Copyright 23-Apr-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Gtks dialogs.
+
+import "timer";
+import "plgtk";
+import "wg";
+import "gtkBox";
+
+dialogCss = """
+  .dialogs-extern {
+    border-radius: 5px;
+    border: solid #808080 1px;
+    padding: 2px;
+    background-color: #f6f5f4;
+    min-width: 350px;
+  }
+  .dialogs-intern {
+    border-radius: 5px;
+    border: solid #a0a0a0 1px;
+    padding: 5px;
+  }
+  .dialogs-padding {
+    padding: 5px;
+  }
+  .dialogs-button-width {
+    min-width: 100px;
+  }
+  """;
+setCssV = [false];
+
+Accept, Cancel, Confirm, Input=;
+Texts = ["Accept", "Cancel"];
+/// Set translations for 'Accept' and 'Cancel'.
+/// For example:
+///   setTexts("Aceptar", "Cancelar");
+/// \s, s -> ()
+setTexts = \accept, cancel -> {
+  Texts[Accept] = accept;
+  Texts[Cancel] = cancel;
+};
+
+/// Shows a wait dialog.
+///   w  : Overlay widget.
+///   tx : Text to show in 'pango-html' format.
+///   fn: Function to execute. After running the dialog is closed.
+/// \<wg>, s, \->() -> ()
+wait = \:wg w, tx, fn ->  {
+  if (!setCssV!) {
+    wg.setCss(dialogCss);
+    setCssV! = true;
+  }
+
+  sp = wg.newSpinner()
+    .halign("center")
+  ;
+  main = wg.newBox();
+  main
+    .hexpand(true)
+    .vexpand(true)
+    .add(wg.newBox()
+      .css("dialogs-extern")
+      .halign("center")
+      .valign("top")
+      .add(wg.newBoxv()
+        .css("dialogs-intern")
+        .hexpand(true)
+        .vexpand(true)
+        .add(wg.newHseparator())
+        .add(wg.newLabel()
+          .hexpand(true)
+          .html(tx)
+          .halign("left")
+        )
+        .add(wg.newHseparator())
+        .add(sp)))
+  ;
+  w.add(main);
+  timer.delay(timer.new(100), \ -> {
+    fn();
+    w.remove(main);
+  });
+};
+
+/// Shows an alert dialog.
+///   w  : Overlay widget.
+///   tx : Text to show in 'pango-html' format.
+///   fn: Function to execute when the alert button is clicked.
+/// \<wg>, s, \->() -> ()
+alert = \:wg w, tx, fn ->  {
+  if (!setCssV!) {
+    wg.setCss(dialogCss);
+    setCssV! = true;
+  }
+
+  bt = wg.newButton()
+    .css("dialogs-button-width")
+    .halign("right")
+    .text(Texts[Accept])
+  ;
+  main = wg.newBox();
+  main
+    .hexpand(true)
+    .vexpand(true)
+    .add(wg.newBox()
+      .css("dialogs-extern")
+      .halign("center")
+      .valign("top")
+      .add(wg.newBoxv()
+        .css("dialogs-intern")
+        .hexpand(true)
+        .vexpand(true)
+        .add(wg.newHseparator())
+        .add(wg.newLabel()
+          .hexpand(true)
+          .html(tx)
+          .halign("left")
+        )
+        .add(wg.newHseparator())
+        .add(bt)))
+  ;
+  w.add(main);
+
+  bt
+    .on(wg.click, \-> {
+        fn();
+        w.remove(main);
+      })
+    .focus()
+  ;
+};
+
+/// Shows a confirm dialog.
+///   w : Overlay widget.
+///   tx: Text to show in 'pango-html' format.
+///   fn: Function to execute when a button is clicked. It receives 'true' or
+///       'false' depending on if 'aceptar' or 'cancelar' was clicked.
+/// \<wg>, s, \b->() -> ()
+confirm = \:wg w, tx, fn ->  {
+  if (!setCssV!) {
+    wg.setCss(dialogCss);
+    setCssV! = true;
+  }
+
+  btCan = wg.newButton()
+    .css("dialogs-button-width")
+    .text(Texts[Cancel])
+  ;
+  btAcc = wg.newButton()
+    .css("dialogs-button-width")
+    .text(Texts[Accept])
+  ;
+  main = wg.newBox();
+  main
+    .hexpand(true)
+    .vexpand(true)
+    .add(wg.newBox()
+      .css("dialogs-extern")
+      .halign("center")
+      .valign("top")
+      .add(wg.newBoxv()
+        .css("dialogs-intern")
+        .hexpand(true)
+        .vexpand(true)
+        .add(wg.newHseparator())
+        .add(wg.newLabel()
+          .hexpand(true)
+          .html(tx)
+          .halign("left")
+        )
+        .add(wg.newHseparator())
+        .add(wg.newBox()
+          .halign("right")
+          .adds([btCan, btAcc]))))
+  ;
+  w.add(main);
+
+  btCan.on(wg.click, \-> {
+      fn(false);
+      w.remove(main);
+    })
+  ;
+  btAcc
+    .on(wg.click, \-> {
+        fn(true);
+        w.remove(main);
+      })
+    .focus()
+  ;
+};
+
+/// Shows an input dialog.
+/// The dialog is closed after executing its function.
+///   w : Overlay widget.
+///   tx: Text to show in 'pango-html' format.
+///   fn: Function to execute when a button is clicked. It receives:
+///         - [] If 'cancelar' was pressed.
+///         - [s] If 'acceptar' was pressed.
+/// \<wg>, s, \([]|[s])->() -> ()
+input = \:wg w, tx, fn ->  {
+  if (!setCssV!) {
+    wg.setCss(dialogCss);
+    setCssV! = true;
+  }
+
+  entry = wg.newEntry()
+    .hexpand(true)
+  ;
+  btCan = wg.newButton()
+    .css("dialogs-button-width")
+    .text(Texts[Cancel])
+  ;
+  btAcc = wg.newButton()
+    .css("dialogs-button-width")
+    .text(Texts[Accept])
+  ;
+  main = wg.newBox();
+  main
+    .hexpand(true)
+    .vexpand(true)
+    .add(wg.newBox()
+      .css("dialogs-extern")
+      .halign("center")
+      .valign("top")
+      .add(wg.newBoxv()
+        .css("dialogs-intern")
+        .hexpand(true)
+        .vexpand(true)
+        .add(wg.newHseparator())
+        .add(wg.newBoxv()
+          .hexpand(true)
+          .add(wg.newLabel()
+            .hexpand(true)
+            .html(tx)
+          )
+          .add(entry)
+        )
+        .add(wg.newHseparator())
+        .adds([btCan, btAcc])))
+  ;
+  w.add(main);
+
+  btCan.on(wg.click, \-> {
+      fn([]);
+      w.remove(main);
+    })
+  ;
+  btAcc.on(wg.click, \-> {
+      fn([entry.getValue()]);
+      w.remove(main);
+    })
+  ;
+  entry.on(wg.activate, \-> {
+      btAcc.focus();
+    })
+    .focus()
+  ;
+};

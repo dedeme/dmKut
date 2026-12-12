@@ -1,0 +1,18 @@
+// Copyright 27-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// UI utilities.
+
+import "libgtk/wg";
+
+/// Box with logo.
+/// \ -> <wg>
+logoBox = \ -> return wg.newBox()
+  .hexpand(true)
+  .vexpand(true)
+  .add(wg.newImage("logo")
+    .hexpand(true)
+    .vexpand(true)
+    .halign("center")
+    .valign("middle"))
+;;

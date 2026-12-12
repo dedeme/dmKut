@@ -1,0 +1,57 @@
+// Copyright 04-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Constants.
+
+/// Application name.
+/// s
+appName = "MarketModelsK";
+/// Application version.
+/// s
+version = "202602";
+/// Data version.
+/// s
+dataVersion = "202605";
+/// Data file.
+/// s
+dataPath = file.cat(sys.home(), [".dmKutApp", "KutPost", appName]);
+/// Results directory.
+/// s
+resultsDir = file.cat(dataPath, ["results"]);
+
+/// Ranks directory.
+/// s
+ranksDir = file.cat(dataPath, ["ranks"]);
+/// Directory of historic quotes tables type 'NICK.tb'.
+/// s
+quotesPath = "/dm/KtWeb/dmcgi/Market/quotes";
+/// Steps number to calculate simulations
+/// i
+simulationSteps = 20;
+/// Minimum sales to compute results.
+/// i
+minSales = 5;
+
+// -----------------------------------------------------------------------------
+
+/// Number of global ranks.
+/// i
+globalRanks = 5;
+/// Number of dates to calculate statistics.
+/// i
+statDates = 24;
+/// Number of dates to save. (= (statDates + 1) * 2
+/// i
+historicDates = 50;
+/// Period names.
+/// [s.]
+Periods = ["daily", "weekly", "monthly"];
+/// Values types.
+/// [s.]
+Types = ["prices", "accs", "refs"];
+/// Statistics names.
+/// [s.]
+Stats = ["price", "average", "crrAverage", "deviation"];
+/// Investor model base.
+/// s
+modelBase = "APRX";

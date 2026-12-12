@@ -1,0 +1,244 @@
+// Copyright 13-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Dialog to add - remove - modify fake company.
+
+import "libtrm/cc";
+import "libtrm/wg";
+import "libtrm/wln";
+import "libtrm/win";
+import "libtrm/ttxt";
+import "data/fakeCo";
+import "data/coData";
+import "ui";
+import "i18n";
+
+II = i18n.tlt;
+IIf = i18n.fmt;
+
+// Field identifiers
+// s
+fnick, fstocks, ftrans, facq, fprof, flosses, ferror :;
+
+// Field names.
+// {s.}
+Fnames = {
+  fnick: II("Nick"),
+  fstocks: II("Stk."),
+  ftrans: II("Trans."),
+  facq: II("Acq."),
+  fprof: II("Prof."),
+  flosses: II("Losses"),
+  ferror: II("Error")
+};
+
+/// Edits fake company.
+/// Returns: ([CompannData] | [[]] (when removing) | [] (when escape))
+///   profits: Total profits.
+///   losses : Total losses.
+///   Nicks  : Current nicks. Necessary data to avoid duplicates.
+///   nick   : Nick to remove - modify. If its value is "", the edition is an
+///            addition.
+///   cdata  : Nick data. When addition, its values are 0 and emtpy ones.
+/// \f, f, [s.], s, <coData> -> ([<fakeCo>] | [[]] |[])
+run = \profits, losses, Nicks, nick, :coData cdata -> {
+  w = 120;
+  nickV = [nick];
+  cdt = coData.newFake(
+    cdata.stocks, cdata.transmission, cdata.acquisition,
+    cdata.profits, cdata.losses, cdata.error
+  );
+
+  Head = [
+    wg.row(w, "", "", [wg.title(cc.italic(
+      nick == ""
+        ? II("Add Company")
+        : II("Modify / Remove Company")
+    ))])
+  ];
+
+  bar0 = wln.new(cc.wh + cc.wh + " (F2) " + II("Edit") + " ");
+  bar = bar0.alignChar(wln.left, w, cc.wh);
+  btRemove = nick == ""
+    ? []
+    : [ wg.button(15, II("(r)emove"),
+                      II("Remove")),
+        wg.separator(2)
+      ]
+  ;
+  Buttons = [
+    wg.row(w, "", "", [[[]]]),
+    wg.row(w, "r", "", btRemove + [
+      wg.button(15, cc.wesc, II("Cancel")),
+      wg.separator(2),
+      wg.button(15, cc.wenter, II("Accept"))
+    ]),
+    wg.row(w, "", "", [[bar]])
+  ];
+
+  editV = [""];
+  while () {
+
+    // SUMMARY ---------------------------------------------
+
+    pfs = profits + cdt.profits;
+    lss = losses + cdt.losses;
+    Fsummary = [
+      wln.join([ui.fn2(II("Prof.")), ui.fn2(II("Losses"))], " | "),
+      wln.new("---------- | ----------"),
+      wln.join([ui.fnn2(pfs), ui.fnn2(lss)], " | ")
+    ];
+
+    // ENTRIES ---------------------------------------------
+
+    Records = [
+      wg.row(w, "", "", [wg.frame(Fsummary)]),
+      wg.row(w, "", "", [wg.entry(9, "", Fnames[fnick], nickV!)]),
+      wg.row(w , "", "", [
+        wg.entry(8, "", Fnames[fstocks], math.itof(cdt.stocks).toLocale(0)),
+        wg.separator(2),
+        wg.entry(12, "", Fnames[ftrans], math.toLocale(cdt.transmission, 2)),
+        wg.separator(2),
+        wg.entry(12, "", Fnames[facq], math.toLocale(cdt.acquisition, 2)),
+        wg.separator(2),
+        wg.entry(12, "", Fnames[fprof], math.toLocale(cdt.profits, 2)),
+        wg.separator(2),
+        wg.entry(12, "", Fnames[flosses], math.toLocale(cdt.losses, 2))
+      ]),
+      wg.row(w, "", "", [wg.entry(60, "", Fnames[ferror], cdt.error)])
+    ];
+    widget = wg.flat(Head + Records + Buttons);
+
+    win.new(
+      ui.getHeader() +
+      [win.row("", "", [wg.frame(widget)])]
+    ).print();
+
+    if (editV! == "") {
+      e = sys.readChar();
+      switch (e) {
+        cc.f2: editV! = fnick;
+        cc.esc: return [];
+        cc.enter: {
+          missing = nickV! == ""
+            ? II("Nick")
+            : cdt.error == ""
+              ? II("Error")
+              : ""
+          ;
+          if (missing == "") {
+            dif1 = cdt.transmission - cdt.acquisition;
+            dif2 = cdt.profits - cdt.losses;
+            if (dif1 == dif2)
+              return [fakeCo.new(nickV!, cdt)];
+            else
+              ui.alert(IIf(
+                II("Transmission - Acquisition (%0) <> Profits - Losses (%1)"),
+                [math.toLocale(dif1, 2), math.toLocale(dif2, 2)]
+              ));
+          } else {
+            ui.alert(IIf(II("'%0' is missing"), [missing]));
+          }
+        }
+        II("(r)emove"):
+          if (nick != "" & ui.confirm(IIf(II("Remove %0?"), [nick])))
+            return [[]];
+      }
+    } else {
+      switch (editV!) {
+        fnick: {
+          code, value = ui.readField(Fnames[fnick], nickV!);
+          newNick = str.toUpper(value)[:4];
+          errorV = [""];
+          if (newNick != nick) {
+            for (n = Nicks) if (n == newNick) {
+              errorV! = IIf(II("Nick %0 is duplicated"), [newNick]);
+              break;
+            }
+          }
+          if (errorV! != "")
+            ui.alert(errorV!);
+          else {
+            nickV! = newNick;
+            switch (code) {
+              cc.enter, cc.f8: editV! = fstocks;
+              cc.f2: editV! = "";
+            }
+          }
+        }
+        fstocks: {
+          code, value = ui.readField(Fnames[fstocks], math.itos(cdt.stocks));
+          stocksOp = math.stoi(value);
+          if (!stocksOp) {
+            ui.alert(IIf(II("'%0' is not a valid integer"), [value]));
+          } else {
+            cdt.stocks = stocksOp!;
+            switch (code) {
+              cc.f7: editV! = fnick;
+              cc.enter, cc.f8: editV! = ftrans;
+              cc.f2: editV! = "";
+            }
+          }
+        }
+        ftrans, facq, fprof, flosses: {
+          code, value = ui.readField(Fnames[editV!],
+            math.ftos(switch(editV!) {
+              ftrans: cdt.transmission;
+              facq: cdt.acquisition;
+              fprof: cdt.profits;
+              default: cdt.losses;
+            })
+          );
+          valOp = math.stof(value);
+          if (!valOp) {
+            ui.alert(IIf(II("'%0' is not a valid number"), [value]));
+          } else {
+            switch(editV!) {
+              ftrans: {
+                cdt.transmission = valOp!;
+                switch (code) {
+                  cc.f7: editV! = fstocks;
+                  cc.enter, cc.f8: editV! = facq;
+                  cc.f2: editV! = "";
+                }
+              }
+              facq: {
+                cdt.acquisition = valOp!;
+                switch (code) {
+                  cc.f7: editV! = ftrans;
+                  cc.enter, cc.f8: editV! = fprof;
+                  cc.f2: editV! = "";
+                }
+              }
+              fprof: {
+                cdt.profits = valOp!;
+                switch (code) {
+                  cc.f7: editV! = facq;
+                  cc.enter, cc.f8: editV! = flosses;
+                  cc.f2: editV! = "";
+                }
+              }
+              default: {
+                cdt.losses = valOp!;
+                switch (code) {
+                  cc.f7: editV! = fprof;
+                  cc.enter, cc.f8: editV! = ferror;
+                  cc.f2: editV! = "";
+                }
+              }
+            }
+          }
+        }
+        ferror: {
+          code, value = ui.readField(Fnames[ferror], cdt.error);
+          cdt.error = str.trim(value);
+          switch (code) {
+            cc.f7: editV! = flosses;
+            cc.enter, cc.f2: editV! = "";
+          }
+        }
+        default: editV! = "";
+      }
+    }
+  }
+};

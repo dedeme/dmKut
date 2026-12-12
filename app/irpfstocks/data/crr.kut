@@ -1,0 +1,23 @@
+// Copyright 11-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Correction data.
+
+/// Constructor.
+/// Tresure values are calculated anntationValue + annotationCorrection.
+///   id    : Identifier of the annotation to whose is attached.
+///   stocks: Correction of annotation stocks.
+///   cash  : Correction of annotation cash.
+///   fees  : Correction of annotation fees.
+///   cause : Correction cause.
+/// \i,i,f,f -> <crr>
+new : id, stocks, cash, fees, cause;
+
+/// \[*.] -> <crr>
+fromJs = \A -> return [
+    math.ftoi(A[id]),
+    math.ftoi(A[stocks]),
+    A[cash],
+    A[fees],
+    A[cause]
+  ];;

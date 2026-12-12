@@ -1,0 +1,86 @@
+// Copyright 07-Nov-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Main module.
+
+import "libdm/log";
+import "libKtWeb/rp";
+import "pgs/current/bmaniaPg" : currentBmaniaPg;
+import "pgs/current/bymPg" : currentBymPg;
+import "pgs/current/iberbPg" : currentIberbPg;
+import "pgs/daily/bymPg" : dailyBymPg;
+import "pgs/daily/elespPg" : dailyElespPg;
+import "pgs/daily/pcbPg" : dailyPcbPg;
+import "pgs/div/bymPg" : divBymPg;
+import "pgs/fi/auctionsPg" : fiAuctionsPg;
+import "pgs/fi/bymPg" : fiBymPg;
+import "pgs/historic/bymPg" : historicBymPg;
+import "pgs/historic/expPg" : historicExpPg;
+import "pgs/historic/pcbPg" : historicPcbPg;
+import "pgs/historic/yahooPg" : historicYahooPg;
+import "pgs/ixs/ibexPg" : ixsIbexPg;
+import "pgs/ixs/ibexCosPg" : ixsIbexCosPg;
+import "pgs/ixs/ixsIPg" : ixsIxsIPg;
+import "pgs/ixs/ixsEPg" : ixsIxsEPg;
+import "pgs/qco/bsmksPg" : qcoBsmksPg;
+import "pgs/qco/bymPg" : qcoBymPg;
+import "pgs/qco/pcbPg" : qcoPcbPg;
+import "pgs/test/kutt/simplePg" : testKuttSimplePg;
+import "pgs/test/kutt/clickPg" : testKuttClickPg;
+import "pgs/test/kutt/javascriptPg" : testKuttJavascriptPg;
+import "cts";
+
+// \ -> s
+help = \ -> return """
+  Use PPcheck [help | version | <request>]
+  where
+    help   : Shows this message.
+    version: Shows program version.
+    request: Request sent by browser.
+  """;;
+
+:arr Args = sys.args();
+
+if (Args.size() == 1) {
+  switch (Args[0]) {
+    "version": sys.println(cts.version);
+    default: sys.println(help());
+  }
+  return;
+}
+
+if (Args.size() != 2) {
+  sys.println(help());
+  return;
+}
+
+key = Args[0];
+rp.init(key);
+
+Rq = js.r(Args[1]);
+sys.print(switch(Rq\source) {
+  "currentBmania": currentBmaniaPg.process(Rq);
+  "currentBym": currentBymPg.process(Rq);
+  "currentIberb": currentIberbPg.process(Rq);
+  "dailyBym": dailyBymPg.process(Rq);
+  "dailyElesp": dailyElespPg.process(Rq);
+  "dailyPcb": dailyPcbPg.process(Rq);
+  "divBym": divBymPg.process(Rq);
+  "fiAuctions": fiAuctionsPg.process(Rq);
+  "fiBym": fiBymPg.process(Rq);
+  "historicBym": historicBymPg.process(Rq);
+  "historicExp": historicExpPg.process(Rq);
+  "historicPcb": historicPcbPg.process(Rq);
+  "historicYahoo": historicYahooPg.process(Rq);
+  "ixsIbex": ixsIbexPg.process(Rq);
+  "ixsIbexCos": ixsIbexCosPg.process(Rq);
+  "ixsIxsI": ixsIxsIPg.process(Rq);
+  "ixsIxsE": ixsIxsEPg.process(Rq);
+  "qcoBsmks": qcoBsmksPg.process(Rq);
+  "qcoBym": qcoBymPg.process(Rq);
+  "qcoPcb": qcoPcbPg.process(Rq);
+  "testKuttSimple": testKuttSimplePg.process(Rq);
+  "testKuttClick": testKuttClickPg.process(Rq);
+  "testKuttJavascript": testKuttJavascriptPg.process(Rq);
+  default: sys.throw("Value of source (" + Rq\source + ") is not valid");
+});

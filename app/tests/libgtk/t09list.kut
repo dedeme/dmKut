@@ -1,0 +1,122 @@
+// Copyright 25-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "libgtk/gtkApplication";
+import "libgtk/wg";
+
+app = gtkApplication.new("kut.libgtk.list");
+
+app.run(\-> {
+  wg.setCss("""
+    .scroll-size {
+      min-width: 350px;
+      min-height: 200px;
+    }
+    .padding {
+      padding: 10px;
+    }
+    .hrule {
+      border-bottom: solid #c9c9c9 1px;
+    }
+  """);
+
+  wdTop = wg
+    .newWindow(app)
+    .text("Parent")
+    .size(600, 200)
+  ;
+
+  Opts = [
+    "8008 | KtWeb\nkut /dm/dmKut/app/KtWeb/main start",
+    "8668 | KtPost\nkut /dm/dmKut/app/KutPost/KutPost/main start",
+    "0000 | serversObserver\nkut /dm/dmKut/app/scripts/serversObserver"
+  ];
+  sw = wg.newScrolledWindow();
+
+  mkList = \:arr Opts -> {
+    model = [];
+    for (i, o = Opts) model.push(js.w([math.itos(i), o]));
+    lst = wg.newList(
+      true,
+      model,
+      \box, value -> {
+        wbox = wg.new(wg.box, box);
+        row = js.r(value);
+        im = wg.newImage("favicon.png")
+          .onMouse("pressed", \n, x, y -> {
+              Opts.remove(math.stoi(row[0])!);
+              sw.add(mkList(Opts));
+            })
+        ;
+        lb = wg.newLabel()
+          .html("<small>" + row[1] + "</small>")
+        ;
+        wbox
+          .css("hrule")
+          .adds([im, lb]);
+      }
+    );
+    return lst;
+  };
+
+  :wg lst = mkList(Opts);
+
+  btInsert = wg.newButton()
+    .css("button-width")
+    .text("Insert")
+    .halign("center")
+    .on(
+      wg.click,
+      \ -> if (Opts.size() > 2) {
+          Opts.insertArr(1, [
+            "0001 | Inserted\nkut Nothing",
+            "0002 | Inserted\nkut Nothing"
+          ]);
+          :wg lst = mkList(Opts);
+          sw.add(lst);
+          lst.scroll(1);
+        }
+    )
+  ;
+  btChange = wg.newButton()
+    .css("button-width")
+    .text("Change")
+    .halign("center")
+    .on(
+      wg.click,
+      \ -> if (Opts.size() > 2) {
+          Opts[2] = "0003 | Changed\nkut Nothing";
+          :wg lst = mkList(Opts);
+          sw.add(lst);
+          lst.scroll(2);
+        }
+    )
+  ;
+  btClose = wg.newButton()
+    .css("button-width")
+    .text("Close")
+    .halign("center")
+    .on(
+      wg.click,
+      \ -> wdTop.close();
+    )
+  ;
+
+  sw
+    .add(lst)
+    .halign("center")
+    .css("scroll-size")
+  ;
+
+  wdTop
+    .add(
+      wg.newBoxv()
+        .css("padding")
+        .adds([sw, btInsert, btChange, btClose]))
+    .present()
+  ;
+  btClose.focus();
+});
+
+app.close();
+

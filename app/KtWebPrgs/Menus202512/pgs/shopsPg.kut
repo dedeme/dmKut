@@ -1,0 +1,69 @@
+// Copyright 14-Dec-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Shops page
+
+import "libKtWeb/rp";
+import "data/shop";
+import "data/meal";
+import "db/shopsTb";
+import "db/mealsTb";
+import "db";
+
+/// \{*.} -> s
+process = \Rq -> {
+  switch (Rq\rq) {
+    "idata": {
+      return rp.mkJs({
+        dbKey: js.w(db.readKey()),
+        Shops: shopsTb.readJs()
+      });
+    }
+    "add": {
+      dbKey = db.checkKey(Rq\dbKey);
+      if (dbKey == "") return rp.mkOutdated();
+
+      id, name : Rq;
+      :arr Shops = shopsTb.read();
+      shopsTb.write(Shops.push(shop.new(id, name)));
+      return rp.mk({ dbKey });
+    }
+    "delete": {
+      dbKey = db.checkKey(Rq\dbKey);
+      if (dbKey == "") return rp.mkOutdated();
+
+      , id : Rq;
+      Meals = mealsTb.read();
+      // [s.]
+      InMeals = arr.reduce(Meals, [], \:arr r, :meal m -> {
+        if (arr.any(m.Shops, \s -> return s == id;)) r.push(m.id);
+        return r;
+      });
+      if (!InMeals) {
+        :arr Shops = shopsTb.read();
+        shopsTb.write(Shops.filterIn(\:shop sh -> return sh.id != id;));
+      }
+      return rp.mk({ dbKey, InMeals });
+    }
+    "update" : {
+      dbKey = db.checkKey(Rq\dbKey);
+      if (dbKey == "") return rp.mkOutdated();
+
+      oldId, id, name : Rq;
+      Shops = shopsTb.read();
+      for (i, :shop s = Shops) if (s.id == oldId) {
+        Shops[i] = shop.new(id, name);
+        break;
+      }
+      shopsTb.write(Shops);
+      Meals = mealsTb.read();
+      for (:meal m = Meals) {
+        for (i, shId = m.Shops) if (shId == oldId)
+          m.Shops[i] = id;
+      }
+      mealsTb.write(Meals);
+      return rp.mk({ dbKey });
+    }
+    default: sys.throw("Value of rq (" + Rq\rq + ") is not valid");
+  }
+};

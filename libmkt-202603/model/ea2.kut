@@ -1,0 +1,66 @@
+// Copyright 08-Feb-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Exponential mobil average (2).
+
+import "libmkt/plmkt";
+import "../model";
+
+/// Returns a new 'appr' model.
+/// \ -> <model>
+new = \ -> return model.new(
+    "ME2",
+    "Media móvil exponencial (2)",
+    ["Días", "Banda"],
+    [model.dayParam, model.percParam]
+  );;
+
+/// Returns a new [isSold, reference, closes array] of one company,
+/// where:
+/// state -> is true if the company is not in stock.
+/// reference -> is the new company reference.
+/// closes -> Closes used for calculating references.
+///   Ref   : Reference data of previous calculus
+///           ([state, reference, closes array]).
+///           'reference' is equals -1 when it is not fixed the initial one.
+///   cl    : Current close.
+///   Params: Model parameters.
+/// \ [b, f, [f.]], f, [f.] -> [b, f, [f.]]
+ref = \Ref, cl, Params -> {
+  days = math.itof(Params[0]);
+  strip = Params[1];
+  stripUp = 1.0 + strip;
+  stripDown = 1.0 - strip;
+
+  isSold = Ref[0];
+  rf = Ref[1];
+  Cls = Ref[2];
+  if (rf < 0.0) return [false, cl * stripDown, [cl, 0.0]];
+
+  avg = Cls[0];
+  cdays0 = Cls[1];
+  cdays = (cdays0 < days) ? cdays0 + 1.0 : cdays0;
+  newAvg = (cdays < days)
+    ? avg + (cl - avg) / cdays
+    : avg + (cl - avg) / days
+  ;
+  if (isSold) {
+    if (cl > rf) {
+      return [false, newAvg * stripDown, [newAvg, cdays]];
+    } else {
+      newRf = newAvg * stripUp;
+      return [true, newRf < rf ? newRf : rf, [newAvg, cdays]];
+    }
+  } else {
+    if (cl < rf) {
+      return [true, newAvg * stripUp, [newAvg, cdays]];
+    } else {
+      newRf = newAvg * stripDown;
+      return [false, newRf > rf ? newRf : rf, [newAvg, cdays]];
+    }
+  }
+};
+
+/// \<cquotes>, [f.] -> [[f.].]
+refs = \cqts, Params ->
+  return plmkt.exec("libmkt_ea2_refs", [cqts, Params]);;

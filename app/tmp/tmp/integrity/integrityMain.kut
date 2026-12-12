@@ -1,0 +1,123 @@
+// Copyright 01-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "../wg/cwgs";
+
+dpath = ["integrity"];
+
+// \code, {*.}
+// \i, {*.} -> ()
+print = \code, response ->
+  sys.print(math.itos(code) + " " + b64.encode(js.w([dpath, response])));;
+
+/// \s -> ()
+view = \:dic Rq -> {
+  show = \:arr Prgs -> {
+    Es = []; //[[s,s,s].]
+    for (i, P = Prgs)
+      Es.push([P[0] ? "+" : "-", math.itos(i + 1), P[1]]);
+    Es.push(["-", "", ""]);
+    Es.push([
+      Prgs.all(\P -> return P[0];)
+      ? "+"
+      : Prgs.any(\P -> return P[0];)
+        ? "/"
+        : "-",
+      "0",
+      "Todos"
+    ]);
+
+
+    sys.println(cwgs.win([
+      cwgs.row("c", "", [cwgs.title("Integrity")]),
+      cwgs.row("1", "mbmb",
+        [ cwgs.check(Es),
+          cwgs.button(15, "t", "Terminar"),
+          cwgs.separator(2),
+          cwgs.button(15, "c", "Check")
+        ])
+    ]));
+  };
+
+  switch (Rq\rq){
+    "init": {}
+    "init2": {
+      show(Rq\Prgs);
+      sys.print("\n:");
+    }
+    "warns": {
+      show(Rq\Prgs);
+      arr.each(Rq\Ws, \msg -> sys.print("\n" + msg););
+      sys.println("\nPress [enter] to continue.");
+    }
+    "error": {
+      show(Rq\Prgs);
+      sys.println("\n" + Rq\msg);
+      sys.println("Press [enter] to finalize.");
+    }
+    default:
+      sys.throw(str.fmt("Request %v not found in %v", [Rq\rq, js.r(dpath)]));
+  }
+};
+
+/// \s -> ()
+exec = \:dic Rq -> {
+  switch (Rq\rq){
+    "init": {
+      print(0, {
+        rq: "init2",
+        Prgs: [
+            [false, "MarketModels"],
+            [true, "Market"],
+            [true, "Stocks"],
+            [true, "Hconta"],
+            [true, "Kron"]
+          ]
+      });
+    }
+    "init2": {
+      e = str.trim(sys.readLine());
+      switch (e) {
+        "t": print(-1, {});
+        "1", "2", "3", "4", "5": {
+          Prgs = Rq\Prgs;
+          ix = math.stoi(e)! - 1;
+          Prgs[ix][0] = !Prgs[ix][0];
+          print(0, {
+            rq: "init2",
+            Prgs
+          });
+        }
+        "0": {
+          :arr Prgs = Rq\Prgs;
+          if (Prgs.all(\P -> return P[0];))
+            for (P = Prgs) P[0] = false;
+          else
+            for (P = Prgs) P[0] = true;
+          print(0, {
+            rq: "init2",
+            Prgs
+          });
+        }
+        default :print(0, {
+            rq: "warns",
+            Prgs: Rq\Prgs,
+            Ws: [str.fmt("'%v' is not a valid option", [e])]
+          });
+      }
+    }
+    "warns": {
+      sys.readLine();
+      print(0, {
+        rq: "init2",
+        Prgs: Rq\Prgs
+      });
+    }
+    "error": {
+      sys.readLine();
+      print(-1, {});
+    }
+    default:
+      sys.throw(str.fmt("Request '%v' not found in '%v'", [Rq\rq, dpath]));
+  }
+};

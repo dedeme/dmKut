@@ -1,0 +1,329 @@
+// Copyright 01-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Collection of terminal widgets.
+/// NOTE:
+///   A <wg> is an array of <wln>'s.
+
+import "cc";
+import "wln";
+import "ttxt";
+
+/// Create a button field.
+///   w   : Widget width.
+///   key : Activation key. It does not allow format codes.
+///   text: Button text. It allows format codes.
+/// \i, s, s -> <wg>
+button = \w, key, text -> {
+  wTx = w - 4;
+  Key = arr.take(str.toRunes(key + cc.werror), 1);
+  Text = arr.take(wln.new(text), wTx);
+  tlen = Text.size();
+  padding = (wTx - tlen) / 2;
+
+  return [
+    ["┌","─","("] + Key + [")"] + wln.fromRune(w - 6, "─") + ["┐"],
+    ["│"," "] +
+      wln.fromRune(padding, " ") +
+      Text +
+      wln.fromRune(wTx - tlen - padding, " ") +
+      [" ","│"],
+    ["└"] + wln.fromRune(w - 2, "─") + ["┘"]
+  ];
+};
+
+/// List of checks.
+///   Entries: Array in which each entry is [type, key, text], where
+///              type -> Only the first byte is used. It indicates:
+///                (If key is "") The character used as separator.
+///                (Otherwise) Can be ['+' | '-' | '/'] for "selected",
+///                            "unselected" or 'partially selected".
+///                            Its default is '-'
+///              key -> Activation key. Only the 2 first bytes is used.
+///                     If its value is "", the entry is a separator.
+///                     It does not allows format codes.
+///              text -> The entry text. Its value is discarded when the
+///                      entry is a separator. It allows format codes.
+/// \[[s, s, s].] -> <wg>
+check = \Entries -> {
+  REntries = arr.map(Entries, \E -> return [
+    E[0], str.toRunes(E[1]), wln.new(E[2])
+  ];);
+  maxKeyV = [0];
+  maxTextV = [0];
+  for (E = REntries) {
+    :arr Key = E[1][:2];
+    :arr Text = E[2];
+    maxKeyV! = Key.size() > maxKeyV! ? Key.size() : maxKeyV!;
+    maxTextV! = Text.size() > maxTextV! ? Text.size() : maxTextV!;
+  }
+
+  w = 5 + maxKeyV! + maxTextV!;
+  Ls = []; // [s.]
+  for (E = REntries) {
+    type = E[0];
+    :arr Key = E[1][:2];
+    :arr Text = E[2];
+    if (!Key)
+      Ls.push(wln.fromRune(w, type));
+    else
+      Ls.push(
+        switch (type) {
+          "+", "-", "/": [type];
+          default: ["-"];
+        } + [" ","("] +
+          Key + [")"," "] +
+          Text +
+          wln.fromBlank(w - 5 - Key.size() - Text.size())
+      );
+  }
+  return Ls;
+};
+
+
+/// Field entry.
+///   n    : 'text' runes size. Minimum 1.
+///   key  : Edition selector. Maximum 2 runes. If it is <= 0 there is no key.
+///   label: Field label.
+///   text : Field content.
+/// \i, s, s, s, s -> <wg>
+entry = \n, key, label, text -> {
+  if (n < 1) n = 1;
+  Key = arr.take(str.toRunes(key), 2);
+  Label = arr.take(wln.new(label), !Key ? n : n - 2 - arr.size(Key));
+  Text = arr.take(wln.new(text), n);
+  return [
+    !Key
+      ? wln.new(" " + cc.wsund + " ") + Label +
+          wln.fromBlank(n - Label.size() + 1) +
+          wln.new(cc.wxund + " ")
+      : wln.new(" " + cc.underline(" ") + "(") + Key +
+          wln.new(")" + cc.wsund + " ") + Label +
+          wln.fromBlank(n - 2 - Key.size() - Label.size()) +
+          wln.new(cc.wxund + " "),
+    ["|"," "] + Text + wln.fromBlank(n - arr.size(Text)) + [" ","|"]
+  ];
+};
+
+/// Returns a <wg> from an array of <wg>, where each one has the
+/// same length or is empty.
+/// 'Wgs' normaly are created with wg.row to frame dialogs.
+/// \[<wg>.] -> <wg>
+flat = \Wgs -> {
+  lV = [0];
+  for (i, w = Wgs) if (size(w) > 0)
+    if (lV! == 0) lV! = size(w[0]);
+    else if (lV! != size(w[0])) sys.throw(str.fmt(
+        "Widget 0 and %v have lines of different size", [i]
+      ));
+
+  Lines = []; // [<wln>.]
+  for (Ls = Wgs) for (l = Ls) Lines.push(l);
+  return Lines;
+};
+
+/// Returns a new widget putting a frame around a widget 'Ls'.
+/// \<wg> -> <wg>
+frame = \Ls -> {
+  sz = !Ls ? 2 : arr.size(Ls[0]) + 2;
+  R = []; // [[s.].]
+  R.push(["┌"] + wln.fromRune(sz, "─") + ["┐"]);
+  for (L = Ls) R.push(["│"," "] + L + [" ","│"]);
+  R.push(["└"] + wln.fromRune(sz, "─") + ["┘"]);
+  return R;
+};
+
+/// Generate a field row.
+/// A row can have several console lines.
+///   width   : Length of runes for each line.
+///   rowAlign: Its value can be [l | c | r | <digit>] for "left", "center",
+///             "right" and "flexible row".
+///             "flexible row" inserts a 'separator' in position 0, 1, ...
+///             Its default is 'c'.
+///   fieldAligns: String in which each character set the vertical alignment
+///                of a field with values [t | m | b] for "top", "middle",
+///                "bottom".
+///                Its default is "mmm...."
+///   Fields: Fields created with 'button', 'check', 'separator', 'text', etc.
+///           The are lines of runes with equals length.
+/// \i, s, s, [<wg>] -> <wg>
+row = \width, rowAlign, :str fieldAligns, :arr Fields -> {
+  len = fieldAligns.len();
+  sz = Fields.size();
+  if (sz == 0) return [[]];
+  :arr FAligns = len == 0
+    ? arr.fromIter(iter.map([0:sz], \i -> return "m";))
+    : sz > len
+      ? fieldAligns.split("") +
+        arr.fromIter(iter.map([len:sz], \i -> return "m";))
+      : fieldAligns.split("")[:sz]
+  ;
+
+  nLinesV = [1];
+  wRowV = [0];
+  for (:arr F = Fields) {
+    if (F.size() > nLinesV!) nLinesV! = F.size();
+    wRowV! += arr.size(F[0]);
+  }
+  nLines = nLinesV!;
+  extra0 = width - wRowV!;
+  extra = extra0 < 0 ? 0 : extra0;
+  extra2 = extra / 2;
+  switch (rowAlign) {
+    "l": {
+      FAligns.push("m");
+      Fields.push(separator(extra));
+    }
+    "c", "": {
+      FAligns.unshift("m");
+      Fields.unshift(separator(extra2));
+      FAligns.push("m");
+      Fields.push(separator(width - wRowV! - extra2));
+    }
+    "r": {
+      FAligns.unshift("m");
+      Fields.unshift(separator(extra));
+    }
+    default: {
+      nOp = math.stoi(rowAlign);
+      if (!nOp) {
+        FAligns.unshift("m");
+        Fields.unshift(separator(extra2));
+        FAligns.push("m");
+        Fields.push(separator(width - wRowV! - extra2));
+      } else {
+        n = nOp!;
+        if (n >= 0 & n <= sz) {
+          FAligns.insert(n, "m");
+          Fields.insert(n, separator(extra));
+        }
+      }
+    }
+  }
+
+  Ls = []; // [<tline>.]
+  for (i = 0:nLines) Ls.push([]);
+  for (i, :arr Lines = Fields) {
+    sz = Lines.size();
+    w = arr.size(Lines[0]);
+    blank = wln.fromBlank(w);
+
+    extra = nLines - sz;
+    up = switch(FAligns[i]) {
+      "t": 0;
+      "b": extra;
+      default: extra / 2;
+    };
+
+    for (i = 0:up) arr.cat(Ls[i], blank);
+    for (i = up:up+sz) arr.cat(Ls[i], Lines[i - up]);
+    for (i = up+sz:nLines) arr.cat(Ls[i], blank);
+  }
+
+  return Ls;
+};
+
+/// Label field.
+///   tx: Text to show. It allows format codes (see 'wln.new').
+/// \s -> <wg>
+label = \tx -> return [wln.new(tx)];;
+
+/// Menu list.
+///   Entries: Array in which each entry is [key, text], where
+///              key -> Activation key. Only the 2 first runes are used.
+///                     If its value is "", the entry is a separator.
+///                     It does not admit format codes.
+///              text -> The entry text. If the entry is a separator its first
+///                      byte is used as separator character (default '-').
+///                      It allows format codes.
+/// \[[s, s].] -> <wg>
+menu = \:arr Entries -> {
+  Es = Entries.map(\E -> return [str.toRunes(E[0]), wln.new(E[1])];);
+  maxKeyV = [0];
+  maxTextV = [0];
+  for (E = Es) {
+    :arr Key = E[0][:2];
+    :arr Text = E[1];
+    maxKeyV! = Key.size() > maxKeyV! ? Key.size() : maxKeyV!;
+    maxTextV! = Text.size() > maxTextV! ? Text.size() : maxTextV!;
+  }
+
+  w = 3 + maxKeyV! + maxTextV!;
+  Ls = []; // [[s.].]
+  for (E = Es) {
+    :arr Key = E[0][:2];
+    :arr Text = E[1];
+    if (!Key)
+      Ls.push(wln.fromRune(w, !Text ? "-" : Text[0]));
+    else
+      Ls.push(
+        ["("] +
+          Key + [")", " "] +
+          Text +
+          wln.fromBlank(w - 3 - Key.size() - Text.size())
+      );
+  }
+  return Ls;
+};
+
+/// Returns a <wg> from an array of <wln>. Every <wln>.
+///   align: Aligment can be ['l' | 'c' | 'r'] "left", "center" of "right"
+///          (default 'l').
+///   Lines: Array to make the widget.
+/// \s, [<wln>.] -> <wg>
+new = \align, Lines -> {
+  mxV = [0];
+  for (:arr L = Lines) if (L.size() > mxV!) mxV! = L.size();
+  mx = mxV!;
+  Ls = []; // <wg>
+  for (:wln l = Lines) {
+    sz = l.size();
+    if (sz == mx) {
+      Ls.push(l);
+    }
+    extra = mx - sz;
+    switch (align) {
+      "r": Ls.push(wln.fromBlank(extra) + l);
+      "c": {
+        extra2 = extra / 2;
+        Ls.push(wln.fromBlank(extra2) + l + wln.fromBlank(extra - extra2));
+      }
+      default: Ls.push(l + wln.fromBlank(extra));
+    }
+  }
+
+  return Ls;
+};
+
+/// Fields (horizontal) separator.
+///   n -> Number of blanks.
+/// \i -> <wg>
+separator = \n -> return [wln.fromBlank(n)];;
+
+/// Returns the number of lines of w.
+/// \<wg> -> i
+size = \w -> return arr.size(w);;
+
+/// Text field.
+///   n : Runes length.
+///   align: 'tx' alignment ['l' | 'c' | 'r'] (default 'l').
+///   tx: Text to show. It allows format codes (see 'wln.new').
+/// \i, s, s -> <wg>
+text = \n, align, tx ->
+  return [wln.new(tx).align(switch(n) {
+    'c': wln.center;
+    'r': wln.right;
+    default: wln.left;
+   }, n)];;
+
+/// Title field.
+///   tx: Text to show. It allows format codes (see 'wln.new').
+/// \s -> <wg>
+title = \tx -> {
+  :arr tx = wln.new(tx);
+  return [
+    [" "] + tx + [" "],
+    wln.fromRune(arr.size(tx) + 2, " ")
+  ];
+};
+

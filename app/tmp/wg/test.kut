@@ -1,0 +1,26 @@
+import "cwgs";
+
+sys.println(cwgs.win([
+  cwgs.row("", "", [
+      cwgs.button(10, "c", "Close")
+    ]),
+  cwgs.row("", "", []),
+  cwgs.row("r", "",
+    [ cwgs.button(15, "n", "Cancel"),
+      cwgs.separator(2),
+      cwgs.button(15, "a", "Accept")
+    ]),
+  cwgs.row("l","ccb",
+    [ cwgs.check([
+        ["+", "1", "One Option"],
+        ["-", "2", "Another Option"],
+        ["-", "3", "And Another Option Yet"],
+        ["=", "", ""],
+        ["/", "0", "All options"]
+      ]),
+      cwgs.separator(10),
+      cwgs.button(10, "c2", "Close2")
+    ])
+]));
+
+

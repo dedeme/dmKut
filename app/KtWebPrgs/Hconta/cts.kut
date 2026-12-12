@@ -1,0 +1,18 @@
+// Copyright 25-Apr-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Constants
+
+import "libKtWeb/global";
+
+/// Application name.
+/// s
+appName = "Hconta";
+
+/// Data version
+/// s
+version = "202404";
+
+/// Data directory.
+/// s
+dataPath = file.cat(global.cgiRoot, [appName]);

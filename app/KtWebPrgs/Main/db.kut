@@ -1,0 +1,17 @@
+// Copyright 13-Mar-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Data base.
+
+import "cts";
+import "db/confTb";
+
+/// Initializes data base.
+/// \-> ()
+init = \ -> {
+  if (!file.exists(cts.dataPath)) {
+    confTb.init();
+  }
+  sys.throw("Data base already is initialized");
+};
+

@@ -1,0 +1,20 @@
+// Copyright 11-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Constants.
+
+/// Application name.
+/// s
+appName = "irpfstocks";
+/// Application version.
+/// s
+version = "202605";
+/// Data version.
+/// s
+dataVersion = "202605";
+/// Data path.
+/// s
+dataPath = file.cat(sys.home(), [".dmKutApp", appName]);
+/// Path of Stocks table 'all.tb'
+/// s
+stocksTbPath = "/dm/KtWeb/dmcgi/StocksOld/all.tb";

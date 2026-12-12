@@ -1,0 +1,24 @@
+// Copyright 14-Dec-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Table of meals in stock.
+
+import "cts";
+
+fpath = file.cat(cts.dataPath, ["stock.tb"]);
+
+/// Initializes table.
+/// \ -> ()
+init = \ -> if (!fpath.exists()) write([]);;
+
+/// Reads table.
+/// \ -> [s.]
+read = \ -> return js.r(fpath.read());;
+
+/// Reads table as JSON string.
+/// \ -> s
+readJs = \ -> return fpath.read();;
+
+/// Writes table.
+/// \[s.] -> ()
+write = \tb -> fpath.write(js.w(tb));;

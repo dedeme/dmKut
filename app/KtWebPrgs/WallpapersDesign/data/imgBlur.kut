@@ -1,0 +1,14 @@
+// Copyright 01-May-2024 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Image 'blur' data
+
+/// Constructor.
+///   ratio: Value between 0 and 100 (both inclusive).
+/// \i -> <imgBlur>
+new : ratio;
+
+/// \[*.] -> <imgBlur>
+fromJs = \A -> return [
+    math.ftoi(A[ratio])
+  ];;

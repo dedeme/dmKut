@@ -1,0 +1,241 @@
+// Copyright 06-Apr-2025 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Mix 'uudd0 - qfix'  model.
+
+import "libmkt/plmkt";
+import "../model";
+
+/// Returns a new 'uuqf' model.
+/// \ -> <model>
+new = \ -> return model.new(
+    "SSQF",
+    "Mix SSBB0 - QFIX",
+    ["Inicio", "Cut"],
+    [model.percParam, model.percParam]
+  );;
+
+/// Returns a new [isSold, reference, closes array] of one company,
+/// where:
+/// state -> is true if the company is not in stock.
+/// reference -> is the new company reference.
+/// closes -> Closes used for calculating references.
+///   Ref   : Reference data of previous calculus
+///           ([state, reference, closes array]).
+///           'reference' is equals -1 when it is not fixed the initial one.
+///   cl    : Current close.
+///   Params: Model parameters.
+/// \ [b, f, [f.]], f, [f.] -> [b, f, [f.]]
+ref = \Ref, cl, Params -> {
+  start = Params[0];
+  upStart = 1.0 + start;
+  downStart = 1.0 - start;
+  gap = Params[0] * Params[1];
+  upGap = 1.0 + gap;
+
+  isSold = Ref[0];
+  rf = Ref[1];
+  Cls = Ref[2];
+  if (rf < 0.0) return [
+      false,
+      cl / upGap,
+      [cl, cl * downStart, cl / upGap, cl * (1.0 + upGap) / 2.0]
+    ];
+
+  prvC = Cls[0];
+  rfU = Cls[1];
+  rfQ = Cls[2];
+  topQ = Cls[3];
+
+  if (isSold) {
+    if (cl > rfU | cl > rfQ) {
+      rQ = cl / upGap;
+      return [
+        false,
+        rQ,
+        [cl, cl * downStart, rQ, cl * (1.0 + upGap) / 2.0]
+      ];
+    } else {
+      dif = cl - prvC;
+      rfU0 = rfU * (prvC + dif) / prvC;
+      rfU2 = rfU < rfU0 ? rfU : rfU0;
+      rfQV = [rfQ];
+      topQV = [topQ];
+      while (cl < topQV!) {
+        r0 = rfQV! / upGap;
+        rfQV! = r0;
+        r = r0 / upGap;
+        topQV! = (r + r / upGap) / 2.0;
+      }
+      newRfQ = rfQV!;
+      return [
+        true,
+        rfU2 < newRfQ ? rfU2 : newRfQ,
+        [cl, rfU2, newRfQ, topQV!]
+      ];
+    }
+  } else {
+    if (cl < rfU | cl < rfQ) {
+      rQ = cl * upGap;
+      return [
+        true,
+        rQ,
+        [cl, cl * upStart, rQ, (cl + cl / upGap) / 2.0]
+      ];
+    } else {
+      dif = cl - prvC;
+      rfU0 = rfU * (prvC + dif) / prvC;
+      rfU2 = rfU > rfU0 ? rfU : rfU0;
+      rfQV = [rfQ];
+      topQV = [topQ];
+      while (cl > topQV!) {
+        r0 = rfQV! * upGap;
+        rfQV! = r0;
+        r = r0 * upGap;
+        topQV! = r * (1.0 + upGap) / 2.0;
+      }
+      newRfQ = rfQV!;
+      return [
+        false,
+        rfU2 > newRfQ ? rfU2 : newRfQ,
+        [cl, rfU2, newRfQ, topQV!]
+      ];
+    }
+  }
+};
+
+/// \<cquotes>, [f.] -> [[f.].]
+refs = \cqts, Params ->
+  return plmkt.exec("libmkt_uuqf_refs", [cqts, Params]);;
+
+/*
+/// Returns real references.
+///   dateIx : Index of 'Closes' corresponding to the 'rref' date, or -1 if
+///            it is missing.
+///   rref   : Real reference value, or -1.0 if it is missing.
+
+///   Data   : Withe three values:
+///            [0] -> 'up-up, down-down' reference.
+///            [1] -> 'fix' current reference.
+///            [2] -> 'fix' top reference.
+///   Closes : Company closes.
+///            These closes must be regularized (without -1.0 values).
+///   Params : Parameter values.
+/// \i, f, [f.], [f.], [f.] -> <rRefs>
+realRefs = \dateIx, rref, :arr Data, Closes, :arr Params -> {
+  start = Params[0];
+  upStart = 1.0 + start;
+  downStart = 1.0 - start;
+  gap = Params[0] * Params[1];
+  upGap = 1.0 + gap;
+
+  closesSize = arr.size(Closes);
+
+  dateIxV = [dateIx];
+  rrefV = [rref];
+  if (dateIx == -1) {
+    cl = Closes[0];
+    dateIxV! = 0;
+    rrefV! = cl * downStart;
+    Data.push(cl * downStart);
+    Data.push(cl / upGap);
+    Data.push(cl * (1.0 + upGap) / 2.0);
+  }
+  dtIx = dateIxV!;
+  rf = rrefV!;
+  rfUV = [Data[0]];
+  rfQV = [Data[1]];
+  topQV = [Data[2]];
+
+  :arr Refs = arr.new(0.0, closesSize);
+  Refs.setRange(0, Closes, 0, dtIx);
+  Refs[dtIx] = rf;
+
+  cl = Closes[dtIx];
+  isSoldV = [rf > cl ? true : false];
+
+  changeFirstV = [dtIx > cts.realReferenceDateIx ? false : true];
+  for (i = dtIx+1:closesSize) {
+    c = Closes[i];
+    prvC = Closes[i - 1];
+    rfU = rfUV!;
+    rfQ = rfQV!;
+    topQ = topQV!;
+    if (isSoldV!) {
+      if (c > rfU | c > rfQ) {
+        isSoldV! = false;
+        rfUV! = c * downStart;
+        rQ = c / upGap;
+        rfQV! = rQ;
+        topQV! = c * (1.0 + upGap) / 2.0;
+        Refs[i] = rQ;
+        if (changeFirstV! & i > cts.realReferenceDateIx) {
+          dateIxV! = i;
+          rrefV! = Refs[i];
+          Data[0] = rfUV!;
+          Data[1] = rfQV!;
+          Data[2] = topQV!;
+          changeFirstV! = false;
+        }
+      } else {
+        dif = c - prvC;
+        rfU0 = rfU * (prvC + dif) / prvC;
+        rfU2 = rfU < rfU0 ? rfU : rfU0;
+        rfUV! = rfU2;
+
+        rfQ2V = [rfQ];
+        topQ2V = [topQ];
+        while (c < topQ2V!) {
+          r0 = rfQ2V! / upGap;
+          rfQ2V! = r0;
+          r = r0 / upGap;
+          topQ2V! = (r + r / upGap) / 2.0;
+        }
+        newRfQ = rfQ2V!;
+        rfQV! = newRfQ;
+        topQV! = topQ2V!;
+
+        Refs[i] = rfU2 < newRfQ ? rfU2 : newRfQ;
+      }
+    } else {
+      if (c < rfU | c < rfQ) {
+        isSoldV! = true;
+        rfUV! = c * upStart;
+        rQ = c * upGap;
+        rfQV! = rQ;
+        topQV! = (c + c / upGap) / 2.0;
+        Refs[i] = rQ;
+        if (changeFirstV! & i > cts.realReferenceDateIx) {
+          dateIxV! = i;
+          rrefV! = Refs[i];
+          Data[0] = rfUV!;
+          Data[1] = rfQV!;
+          Data[2] = topQV!;
+          changeFirstV! = false;
+        }
+      } else {
+        dif = c - prvC;
+        rfU0 = rfU * (prvC + dif) / prvC;
+        rfU2 = rfU > rfU0 ? rfU : rfU0;
+        rfUV! = rfU2;
+
+        rfQ2V = [rfQ];
+        topQ2V = [topQ];
+        while (c > topQ2V!) {
+          r0 = rfQ2V! * upGap;
+          rfQ2V! = r0;
+          r = r0 * upGap;
+          topQ2V! = r * (1.0 + upGap) / 2.0;
+        }
+        newRfQ = rfQ2V!;
+        rfQV! = newRfQ;
+        topQV! = topQ2V!;
+
+        Refs[i] = rfU2 > newRfQ ? rfU2 : newRfQ;
+      }
+    }
+  }
+
+  return rRefs.new(Refs, dateIxV!, rrefV!, Data);
+};
+*/

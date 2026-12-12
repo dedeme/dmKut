@@ -1,0 +1,54 @@
+// Copyright 05-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// Index with items pagination and forced limits.
+
+// i
+ixf, maxf, pgf =;
+
+/// Constructor.
+/// The initial and minimum value of index is 0.
+///   max: Maximun value (inclusive and >= 0) for index.
+///   pg : Page value (1 <= 'pg'). Number of items per page.
+/// \i, i -> <clippedIx>
+new = \max, pg -> {
+  max = max < 0 ? 0 : max;
+  pg = pg < 1 ? 1 : pg;
+  return [0, max, pg];
+};
+
+/// Returns index of 'cix'.
+/// \<clippedIx> -> i
+ix = \cix -> return cix[ixf];;
+
+/// Returns maxixmum of 'cix'
+/// \<clippedIx> -> i
+max = \cix -> return cix[maxf];;
+
+/// Returns pagination of 'cix'
+/// \<clippedIx> -> i
+pg = \cix -> return cix[pgf];;
+
+/// Move the index to ix.
+///   cix: Clipped index.
+///   ix : Index value. It can be out of range.
+/// \<clippedIx>, i -> ()
+go = \cix, ix -> cix[ixf] = ix < 0
+  ? 0
+  : ix > cix[maxf]
+    ? cix[maxf]
+    : ix
+;;
+
+/// Move index 'n' positions.
+///   cix: Clipped index.
+///   n  : Desplacement. It can be positive or negative and be out of range.
+/// \<clippedIx>, i -> ()
+move = \cix, n -> go(cix, cix[ixf] + n);;
+
+/// Move index 'n' pages.
+///   cix: Clipped index.
+///   n  : Desplacement in pages. It can be positive or negative and be out
+///        of range.
+/// \<clippedIx>, i -> ()
+movePg = \cix, n -> go(cix, cix[ixf] + n * cix[pgf]);;

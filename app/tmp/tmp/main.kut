@@ -1,0 +1,130 @@
+// Copyright 01-May-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+import "integrity/integrityMain";
+
+dpath = [];
+// \code, {*.}
+// \i, {*.} -> ()
+print = \code, response ->
+  sys.print(math.itos(code) + " " + b64.encode(js.w([dpath, response])));;
+// \code, {*.}
+// \i, [s.], {*.} -> ()
+printPath = \code, dpath, response ->
+  sys.print(math.itos(code) + " " + b64.encode(js.w([dpath, response])));;
+printExt = \command, request ->
+    sys.print("1 " + b64.encode(
+      b64.encode(command)+ " " +
+      b64.encode(js.w(dpath))+ " " +
+      b64.encode(request)
+    ));;
+
+// Returns [code, [s.], {*.}]
+// \-> [i,s,s]
+pars = \ -> {
+  As = sys.args();
+  Data = js.r(b64.decode(As[1]));
+  return [math.stoi(As[0])!, Data[0], Data[1]];
+};
+
+// \{*.} -> ()
+view = \:dic Rq -> {
+  showMenu = \ -> {
+    sys.println("""
+      +-(b)------+
+      |  Button  |
+      +----------+
+       _(e)______
+      |  Entry   |
+
+      + (1) Option 1
+      - (2) Option 2
+      / (0) Select All
+
+    """);
+    sys.println("Menu");
+    sys.println("1. Integrity");
+    sys.println("2. Pass");
+    sys.println("0. Finalizar");
+  };
+
+  switch (Rq\rq){
+    "init": showMenu();
+    "pass": sys.println("Password:");
+    "echo": {
+      showMenu();
+      sys.println("\nPassoword is " + Rq\msg);
+      sys.println("Press [enter] to continue.");
+    }
+    "warns": {
+      showMenu();
+      arr.each(Rq\Ws, \msg -> sys.print("\n" + msg););
+      sys.println("\nPress [enter] to continue.");
+    }
+    "error": {
+      showMenu();
+      sys.println("\n" + Rq\msg);
+      sys.println("Press [enter] to finalize.");
+    }
+    "end": {}
+    default:
+      sys.throw(str.fmt("Request %v not found in %v", [Rq\rq, js.r(dpath)]));
+  }
+};
+
+// \{*.} -> ()
+exec = \Rq -> {
+  switch (Rq\rq){
+    "init": {
+      e = sys.readLine();
+      nOp = math.stoi(str.trim(e));
+      if (!nOp) print(0, {
+          rq: "warns",
+          Ws: [str.fmt("'%v' is not a number", [e])]
+        });
+      else {
+        n = nOp!;
+        switch(n) {
+          1: printPath(0, dpath.push("integrity"), {rq: "init"});
+          2: printExt("read -s password;echo $password", "pass");
+          0: print(0, {rq: "end"});
+          default: print(0, {
+              rq: "warns",
+              Ws: [str.fmt("'%v' is not a valid option", [e])]
+            });
+        }
+      }
+    }
+    "pass": print(0, {rq: "echo", msg: Rq\ext});
+    "warns", "echo": {
+      sys.readLine();
+      print(0, {rq: "init"});
+    }
+    "error": {
+      sys.readLine();
+      print(-1, {});
+    }
+    "end": print(-1, {});
+    default:
+      sys.throw(str.fmt("Request '%v' not found in '%v'", [Rq\rq, dpath]));
+  }
+};
+
+{
+  // [code, [s.], {*.}]
+  code, path, message = pars();
+
+  if (path == dpath) {
+    if (code == 0) view(message);
+    else exec(message);
+  } else if (path == dpath.push("integrity")) {
+    if (code == 0) integrityMain.view(message);
+    else integrityMain.exec(message);
+  } else {
+    if (code == 0) view(js.w({
+          rq:"error",
+          msg: "Bad path: " + sys.toStr(path)
+        }));
+    else print(-1, js.w(""));
+  }
+}

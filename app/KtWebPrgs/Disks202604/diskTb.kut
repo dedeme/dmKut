@@ -1,0 +1,24 @@
+// Copyright 07-Apr-2026 ºDeme
+// GNU General Public License - V3 <http://www.gnu.org/licenses/>
+
+/// [<disk>.] table.
+
+import "cts";
+import "libdisk/disk";
+
+:file fpath = file.cat(cts.dataPath, ["disk.tb"]);
+
+/// Initializes table.
+/// \ -> ()
+init = \ -> if (!fpath.exists()) {
+  file.mkdir(cts.dataPath);
+  write([]);
+};
+
+/// Reads table.
+/// \ -> [<disk>.]
+read = \ -> return js.r(fpath.read());;
+
+/// Writes table.
+/// \[<disk>.] -> ()
+write = \tb -> fpath.write(js.w(tb));;

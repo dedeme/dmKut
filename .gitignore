@@ -1,5 +1,6 @@
 .directory
 gitk
 *.geany
+app/KtWeb
 app/tests/webserver/www
 app/KtWebPrgs/MMagazine

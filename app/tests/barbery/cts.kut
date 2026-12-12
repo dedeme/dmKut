@@ -1,9 +1,0 @@
-// Copyright 21-Apr-2022 ºDeme
-// GNU General Public License - V3 <http://www.gnu.org/licenses/>
-
-///
-clockTime = 40000;
-///
-clientMakerTime = 2500;
-///
-barberTime = 3000;
